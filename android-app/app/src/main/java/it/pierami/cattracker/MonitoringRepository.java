@@ -1,0 +1,124 @@
+package it.pierami.cattracker;
+
+import android.os.Handler;
+import android.os.Looper;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public final class MonitoringRepository {
+    public interface Listener {
+        void onSnapshot(Snapshot snapshot);
+    }
+
+    public static final class TrackerStatus {
+        public final String name;
+        public final TrackerData data;
+        public final Float distanceMeters;
+        public final boolean stale;
+        public final long updateAgeMs;
+
+        public TrackerStatus(
+            String name,
+            TrackerData data,
+            Float distanceMeters,
+            boolean stale,
+            long updateAgeMs
+        ) {
+            this.name = name;
+            this.data = data;
+            this.distanceMeters = distanceMeters;
+            this.stale = stale;
+            this.updateAgeMs = updateAgeMs;
+        }
+    }
+
+    public static final class Snapshot {
+        public final boolean monitoring;
+        public final boolean serverConnected;
+        public final String serverMessage;
+        public final Double phoneLatitude;
+        public final Double phoneLongitude;
+        public final Float phoneAccuracyMeters;
+        public final List<TrackerStatus> trackers;
+        public final List<String> alarmReasons;
+
+        public Snapshot(
+            boolean monitoring,
+            boolean serverConnected,
+            String serverMessage,
+            Double phoneLatitude,
+            Double phoneLongitude,
+            Float phoneAccuracyMeters,
+            List<TrackerStatus> trackers,
+            List<String> alarmReasons
+        ) {
+            this.monitoring = monitoring;
+            this.serverConnected = serverConnected;
+            this.serverMessage = serverMessage;
+            this.phoneLatitude = phoneLatitude;
+            this.phoneLongitude = phoneLongitude;
+            this.phoneAccuracyMeters = phoneAccuracyMeters;
+            this.trackers = Collections.unmodifiableList(new ArrayList<>(trackers));
+            this.alarmReasons = Collections.unmodifiableList(new ArrayList<>(alarmReasons));
+        }
+
+        public static Snapshot initial() {
+            return new Snapshot(
+                false,
+                false,
+                "Server non verificato",
+                null,
+                null,
+                null,
+                Collections.emptyList(),
+                Collections.emptyList()
+            );
+        }
+    }
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
+    private static volatile Snapshot current = Snapshot.initial();
+
+    private MonitoringRepository() {
+    }
+
+    public static Snapshot getCurrent() {
+        return current;
+    }
+
+    public static void addListener(Listener listener) {
+        LISTENERS.addIfAbsent(listener);
+        MAIN_HANDLER.post(() -> listener.onSnapshot(current));
+    }
+
+    public static void removeListener(Listener listener) {
+        LISTENERS.remove(listener);
+    }
+
+    public static void publish(Snapshot snapshot) {
+        current = snapshot;
+        MAIN_HANDLER.post(() -> {
+            for (Listener listener : LISTENERS) {
+                listener.onSnapshot(snapshot);
+            }
+        });
+    }
+
+    public static void markStopped() {
+        Snapshot previous = current;
+        publish(new Snapshot(
+            false,
+            previous.serverConnected,
+            previous.serverMessage,
+            previous.phoneLatitude,
+            previous.phoneLongitude,
+            previous.phoneAccuracyMeters,
+            previous.trackers,
+            Collections.emptyList()
+        ));
+    }
+}

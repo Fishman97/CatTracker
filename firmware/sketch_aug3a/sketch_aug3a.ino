@@ -1,0 +1,282 @@
+#include <HardwareSerial.h>
+#include <HTTPClient.h>
+#include <TinyGPSPlus.h>
+#include <WiFi.h>
+
+constexpr int GPS_RX_PIN = D7;  // Collegato al TX giallo del GPS
+constexpr int GPS_TX_PIN = D6;  // Collegato all'RX bianco del GPS
+constexpr unsigned long GPS_BAUD_RATE = 9600;
+constexpr unsigned long SERIAL_BAUD_RATE = 115200;
+constexpr unsigned long POSITION_PRINT_INTERVAL_MS = 2000;
+constexpr unsigned long POSITION_UPLOAD_INTERVAL_MS = 5000;
+constexpr unsigned long STATUS_INTERVAL_MS = 5000;
+constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 10000;
+constexpr unsigned long HTTP_TIMEOUT_MS = 4000;
+
+#ifndef CAT_TRACKER_ID
+#define CAT_TRACKER_ID "gatto-1"
+#endif
+
+#ifndef CAT_WIFI_SSID
+#error "Definisci CAT_WIFI_SSID nel file specifico del tracker"
+#endif
+
+#ifndef CAT_WIFI_PASSWORD
+#error "Definisci CAT_WIFI_PASSWORD nel file specifico del tracker"
+#endif
+
+#ifndef CAT_SERVER_URL
+#error "Definisci CAT_SERVER_URL nel file specifico del tracker"
+#endif
+
+#ifndef CAT_TRACKER_API_TOKEN
+#error "Definisci CAT_TRACKER_API_TOKEN nel file specifico del tracker"
+#endif
+
+constexpr char TRACKER_ID[] = CAT_TRACKER_ID;
+constexpr char WIFI_SSID[] = CAT_WIFI_SSID;
+constexpr char WIFI_PASSWORD[] = CAT_WIFI_PASSWORD;
+constexpr char SERVER_URL[] = CAT_SERVER_URL;
+constexpr char TRACKER_API_TOKEN[] = CAT_TRACKER_API_TOKEN;
+
+HardwareSerial gpsSerial(1);
+TinyGPSPlus gps;
+
+unsigned long lastPositionPrint = 0;
+unsigned long lastPositionUpload = 0;
+unsigned long lastStatusPrint = 0;
+unsigned long lastWifiAttempt = 0;
+wl_status_t previousWifiStatus = WL_IDLE_STATUS;
+
+void startWifiConnection() {
+  Serial.print("[WiFi] Connessione a ");
+  Serial.println(WIFI_SSID);
+
+  WiFi.disconnect();
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  lastWifiAttempt = millis();
+}
+
+void handleWifi() {
+  const wl_status_t currentStatus = WiFi.status();
+
+  if (currentStatus != previousWifiStatus) {
+    if (currentStatus == WL_CONNECTED) {
+      Serial.print("[WiFi] Connesso. IP: ");
+      Serial.print(WiFi.localIP());
+      Serial.print(" | RSSI: ");
+      Serial.print(WiFi.RSSI());
+      Serial.println(" dBm");
+    } else if (previousWifiStatus == WL_CONNECTED) {
+      Serial.println("[WiFi] Connessione persa.");
+    }
+
+    previousWifiStatus = currentStatus;
+  }
+
+  if (
+    currentStatus != WL_CONNECTED &&
+    millis() - lastWifiAttempt >= WIFI_RETRY_INTERVAL_MS
+  ) {
+    startWifiConnection();
+  }
+}
+
+String gpsTimestampJsonValue() {
+  if (!gps.date.isValid() || !gps.time.isValid()) {
+    return "null";
+  }
+
+  char timestamp[25];
+  snprintf(
+    timestamp,
+    sizeof(timestamp),
+    "%04d-%02d-%02dT%02d:%02d:%02dZ",
+    gps.date.year(),
+    gps.date.month(),
+    gps.date.day(),
+    gps.time.hour(),
+    gps.time.minute(),
+    gps.time.second()
+  );
+
+  String value = "\"";
+  value += timestamp;
+  value += "\"";
+  return value;
+}
+
+String buildPositionJson() {
+  String payload;
+  payload.reserve(384);
+
+  payload += F("{\"trackerId\":\"");
+  payload += TRACKER_ID;
+  payload += F("\",\"timestamp\":");
+  payload += gpsTimestampJsonValue();
+
+  payload += F(",\"latitude\":");
+  payload += String(gps.location.lat(), 6);
+  payload += F(",\"longitude\":");
+  payload += String(gps.location.lng(), 6);
+
+  payload += F(",\"altitudeMeters\":");
+  if (gps.altitude.isValid()) {
+    payload += String(gps.altitude.meters(), 1);
+  } else {
+    payload += F("null");
+  }
+
+  payload += F(",\"speedKmh\":");
+  if (gps.speed.isValid()) {
+    payload += String(gps.speed.kmph(), 2);
+  } else {
+    payload += F("null");
+  }
+
+  payload += F(",\"courseDegrees\":");
+  if (gps.course.isValid()) {
+    payload += String(gps.course.deg(), 1);
+  } else {
+    payload += F("null");
+  }
+
+  payload += F(",\"satellites\":");
+  if (gps.satellites.isValid()) {
+    payload += String(gps.satellites.value());
+  } else {
+    payload += F("null");
+  }
+
+  payload += F(",\"hdop\":");
+  if (gps.hdop.isValid()) {
+    payload += String(gps.hdop.hdop(), 1);
+  } else {
+    payload += F("null");
+  }
+
+  payload += F(",\"locationAgeMs\":");
+  payload += String(gps.location.age());
+
+  const bool wifiConnected = WiFi.status() == WL_CONNECTED;
+  payload += F(",\"wifiConnected\":");
+  payload += wifiConnected ? F("true") : F("false");
+
+  payload += F(",\"wifiRssi\":");
+  if (wifiConnected) {
+    payload += String(WiFi.RSSI());
+  } else {
+    payload += F("null");
+  }
+
+  payload += '}';
+  return payload;
+}
+
+void uploadPosition(const String& payload) {
+  if (WiFi.status() != WL_CONNECTED) {
+    return;
+  }
+
+  HTTPClient http;
+  http.setConnectTimeout(HTTP_TIMEOUT_MS);
+  http.setTimeout(HTTP_TIMEOUT_MS);
+
+  if (!http.begin(SERVER_URL)) {
+    Serial.println("[Server] Impossibile inizializzare la richiesta HTTP.");
+    return;
+  }
+
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Tracker-Token", TRACKER_API_TOKEN);
+
+  const int responseCode = http.POST(payload);
+
+  if (responseCode >= 200 && responseCode < 300) {
+    Serial.print("[Server] Posizione salvata. HTTP ");
+    Serial.println(responseCode);
+  } else {
+    Serial.print("[Server] Invio fallito. HTTP ");
+    Serial.print(responseCode);
+    Serial.print(" | ");
+    if (responseCode > 0) {
+      Serial.println(http.getString());
+    } else {
+      Serial.println(http.errorToString(responseCode));
+    }
+  }
+
+  http.end();
+}
+
+void setup() {
+  Serial.begin(SERIAL_BAUD_RATE);
+  delay(1500);
+
+  gpsSerial.begin(
+    GPS_BAUD_RATE,
+    SERIAL_8N1,
+    GPS_RX_PIN,
+    GPS_TX_PIN
+  );
+
+  WiFi.mode(WIFI_STA);
+  WiFi.persistent(false);
+  WiFi.setAutoReconnect(true);
+  startWifiConnection();
+
+  Serial.println();
+  Serial.println("Test GPS Air530Z");
+  Serial.print("Tracker: ");
+  Serial.println(TRACKER_ID);
+  Serial.println("Il firmware stampera una posizione JSON ogni 2 secondi.");
+  Serial.print("Invio al server ogni 5 secondi: ");
+  Serial.println(SERVER_URL);
+  Serial.println("Attendo dati e fix GPS...");
+}
+
+void loop() {
+  while (gpsSerial.available()) {
+    gps.encode(gpsSerial.read());
+  }
+
+  handleWifi();
+
+  const unsigned long now = millis();
+
+  if (gps.location.isValid() && gps.location.age() < 3000) {
+    const bool shouldPrint =
+      now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
+    const bool shouldUpload =
+      now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
+
+    if (shouldPrint || shouldUpload) {
+      const String payload = buildPositionJson();
+
+      if (shouldPrint) {
+        lastPositionPrint = now;
+        Serial.println(payload);
+      }
+
+      if (shouldUpload) {
+        lastPositionUpload = now;
+        uploadPosition(payload);
+      }
+    }
+  }
+
+  if (now - lastStatusPrint >= STATUS_INTERVAL_MS) {
+    lastStatusPrint = now;
+
+    if (gps.charsProcessed() < 10) {
+      Serial.println("[ERRORE] Nessun dato ricevuto dal GPS: controllare TX, RX, 3V3 e GND.");
+    } else if (!gps.location.isValid() || gps.location.age() >= 3000) {
+      Serial.print("[GPS] Dati ricevuti, ma nessun fix valido. Satelliti visibili/usati: ");
+      if (gps.satellites.isValid()) {
+        Serial.println(gps.satellites.value());
+      } else {
+        Serial.println("non disponibili");
+      }
+    }
+  }
+}

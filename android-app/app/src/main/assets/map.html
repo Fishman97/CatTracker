@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="stylesheet" href="leaflet.css">
+  <style>
+    html, body, #map { width: 100%; height: 100%; margin: 0; }
+    body { background: #dce6df; font-family: sans-serif; }
+    #map { background: #dce6df; }
+    .message {
+      position: absolute;
+      z-index: 1000;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(23, 35, 31, .14);
+      border-radius: 11px;
+      background: rgba(248, 244, 234, .94);
+      color: #17231f;
+      box-shadow: 0 5px 18px rgba(23, 35, 31, .14);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .message.error { color: #9f3129; }
+    .message[hidden] { display: none; }
+    .cat-label {
+      padding: 4px 7px;
+      border: 0;
+      border-radius: 7px;
+      background: #f8f4ea;
+      color: #17231f;
+      box-shadow: 0 2px 8px rgba(23, 35, 31, .2);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="message" class="message">Connessione alla mappa…</div>
+  <script src="leaflet.js"></script>
+  <script>
+    const serverBaseUrl = CatTrackerConfig.getServerBaseUrl();
+    const message = document.querySelector('#message');
+    const map = L.map('map', { zoomControl: true }).setView([42.5, 12.5], 6);
+    const layers = new Map();
+    let initialFitDone = false;
+    let phoneMarker = null;
+    let phoneAccuracyCircle = null;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    function colorFor(name) {
+      const colors = ['#e1773d', '#1e7457', '#7b5fc7', '#cf4f78', '#2785a5', '#9a7428'];
+      const hash = [...String(name)].reduce(
+        (value, character) => ((value * 31) + character.codePointAt(0)) | 0,
+        0
+      );
+      return colors[Math.abs(hash) % colors.length];
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function updateTracker(tracker) {
+      const point = [tracker.latitude, tracker.longitude];
+      const color = colorFor(tracker.trackerId);
+      let layer = layers.get(tracker.trackerId);
+      if (!layer) {
+        layer = L.circleMarker(point, {
+          radius: 10,
+          color: '#ffffff',
+          weight: 3,
+          fillColor: color,
+          fillOpacity: 1
+        }).addTo(map);
+        layer.bindTooltip(escapeHtml(tracker.trackerId), {
+          permanent: true,
+          direction: 'top',
+          className: 'cat-label',
+          offset: [0, -9]
+        });
+        layers.set(tracker.trackerId, layer);
+      } else {
+        layer.setLatLng(point);
+      }
+    }
+
+    window.setPhoneLocation = function(latitude, longitude, accuracyMeters) {
+      const point = [latitude, longitude];
+      if (!phoneMarker) {
+        phoneMarker = L.circleMarker(point, {
+          radius: 9,
+          color: '#ffffff',
+          weight: 3,
+          fillColor: '#3577d4',
+          fillOpacity: 1
+        }).addTo(map).bindTooltip('Tu', {
+          permanent: true,
+          direction: 'top',
+          className: 'cat-label',
+          offset: [0, -8]
+        });
+        phoneAccuracyCircle = L.circle(point, {
+          radius: Math.max(accuracyMeters, 1),
+          color: '#3577d4',
+          weight: 1,
+          fillColor: '#3577d4',
+          fillOpacity: .09
+        }).addTo(map);
+      } else {
+        phoneMarker.setLatLng(point);
+        phoneAccuracyCircle
+          .setLatLng(point)
+          .setRadius(Math.max(accuracyMeters, 1));
+      }
+      map.setView(point, 18, { animate: true });
+    };
+
+    async function refreshTrackers() {
+      try {
+        const response = await fetch(`${serverBaseUrl}/api/trackers`, {
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const trackers = await response.json();
+
+        trackers.forEach(updateTracker);
+        const activeNames = new Set(trackers.map((tracker) => tracker.trackerId));
+        for (const [name, layer] of layers.entries()) {
+          if (!activeNames.has(name)) {
+            map.removeLayer(layer);
+            layers.delete(name);
+          }
+        }
+
+        if (trackers.length === 0) {
+          message.className = 'message';
+          message.textContent = 'Server raggiunto. In attesa delle posizioni dei tracker.';
+          message.hidden = false;
+        } else {
+          message.hidden = true;
+          if (!initialFitDone) {
+            const bounds = L.latLngBounds(trackers.map((item) => [item.latitude, item.longitude]));
+            map.fitBounds(bounds.pad(.35), { maxZoom: 18 });
+            initialFitDone = true;
+          }
+        }
+      } catch (error) {
+        message.className = 'message error';
+        message.textContent = `Mappa non disponibile: server ${serverBaseUrl} non raggiungibile.`;
+        message.hidden = false;
+      }
+    }
+
+    refreshTrackers();
+    setInterval(refreshTrackers, 3000);
+  </script>
+</body>
+</html>

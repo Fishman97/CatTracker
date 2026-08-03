@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10221c">
+    <title>CatTracker — Posizione gatti</title>
+    <meta
+      name="description"
+      content="Mappa locale delle ultime posizioni ricevute dai tracker dei gatti."
+    >
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="map-region" aria-label="Mappa delle posizioni">
+        <div id="map"></div>
+
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Rete locale</p>
+            <h1>CatTracker</h1>
+          </div>
+          <div class="server-state" id="server-state" aria-live="polite">
+            <span class="state-dot"></span>
+            <span id="server-state-label">Connessione…</span>
+          </div>
+        </header>
+
+        <div class="map-legend" aria-hidden="true">
+          <span class="legend-dot"></span>
+          Posizione più recente
+        </div>
+      </section>
+
+      <aside class="tracker-panel" aria-label="Stato dei tracker">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Ultimi dati ricevuti</p>
+            <h2>I tuoi gatti</h2>
+          </div>
+          <button id="fit-button" class="quiet-button" type="button">
+            Mostra tutti
+          </button>
+        </div>
+
+        <div id="error-message" class="error-message" hidden></div>
+
+        <div id="empty-state" class="empty-state">
+          <div class="waiting-pulse"></div>
+          <h3>In attesa della prima posizione</h3>
+          <p>
+            Quando un tracker invierà un punto GPS, comparirà automaticamente
+            sulla mappa.
+          </p>
+        </div>
+
+        <div id="tracker-list" class="tracker-list"></div>
+
+        <footer class="panel-footer">
+          <span>Aggiornamento automatico ogni 3 secondi</span>
+          <span id="last-refresh">—</span>
+        </footer>
+      </aside>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
