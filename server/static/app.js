@@ -44,37 +44,37 @@ function formatValue(value, suffix = "", decimals = 0) {
 
 function relativeTime(timestamp) {
   if (!timestamp) {
-    return { label: "orario sconosciuto", stale: true };
+    return { label: "unknown time", stale: true };
   }
 
   const elapsedMs = Date.now() - new Date(timestamp).getTime();
   if (!Number.isFinite(elapsedMs)) {
-    return { label: "orario sconosciuto", stale: true };
+    return { label: "unknown time", stale: true };
   }
 
   const seconds = Math.max(0, Math.floor(elapsedMs / 1000));
   if (seconds < 4) {
-    return { label: "adesso", stale: false };
+    return { label: "now", stale: false };
   }
   if (seconds < 60) {
-    return { label: `${seconds} s fa`, stale: elapsedMs > STALE_AFTER_MS };
+    return { label: `${seconds} s ago`, stale: elapsedMs > STALE_AFTER_MS };
   }
 
   const minutes = Math.floor(seconds / 60);
-  return { label: `${minutes} min fa`, stale: true };
+  return { label: `${minutes} min ago`, stale: true };
 }
 
 function formatArrivalTime(timestamp) {
   if (!timestamp) {
-    return "data sconosciuta";
+    return "unknown date";
   }
 
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) {
-    return "data sconosciuta";
+    return "unknown date";
   }
 
-  return new Intl.DateTimeFormat("it-IT", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -118,8 +118,8 @@ function updateMapItem(tracker, color) {
     <div class="map-popup">
       <strong>${escapeHtml(tracker.trackerId)}</strong>
       <span>${tracker.latitude.toFixed(6)}, ${tracker.longitude.toFixed(6)}</span>
-      <span>Ricevuta: ${escapeHtml(formatArrivalTime(tracker.receivedAt))}</span>
-      <span>Precisione stimata: circa ${Math.round(accuracyMeters)} m</span>
+      <span>Received: ${escapeHtml(formatArrivalTime(tracker.receivedAt))}</span>
+      <span>Estimated accuracy: approximately ${Math.round(accuracyMeters)} m</span>
     </div>
   `;
 
@@ -201,7 +201,7 @@ function createTrackerCard(tracker, index) {
     <div class="metrics">
       <div class="metric">
         <strong>${satellites}</strong>
-        <span>satelliti</span>
+        <span>satellites</span>
       </div>
       <div class="metric">
         <strong>${hdop}</strong>
@@ -209,7 +209,7 @@ function createTrackerCard(tracker, index) {
       </div>
       <div class="metric">
         <strong>${wifi}</strong>
-        <span>segnale Wi‑Fi</span>
+        <span>Wi-Fi signal</span>
       </div>
     </div>
   `;
@@ -267,20 +267,20 @@ async function refreshTrackers() {
   try {
     const response = await fetch("/api/trackers", { cache: "no-store" });
     if (!response.ok) {
-      throw new Error(`Il server ha risposto HTTP ${response.status}`);
+      throw new Error(`The server returned HTTP ${response.status}`);
     }
 
     const trackers = await response.json();
     renderTrackers(trackers);
     errorMessage.hidden = true;
-    setConnectionState("online", "Server connesso");
-    lastRefresh.textContent = new Intl.DateTimeFormat("it-IT", {
+    setConnectionState("online", "Server connected");
+    lastRefresh.textContent = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     }).format(new Date());
   } catch (error) {
-    setConnectionState("offline", "Server non raggiungibile");
+    setConnectionState("offline", "Server unreachable");
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
   }

@@ -1,29 +1,37 @@
-# CatTracker server locale
+# CatTracker local server
 
-API HTTP leggera basata su FastAPI e SQLite. Il database viene creato
-automaticamente in `data/cat_tracker.db` e rimane persistente quando il
-container viene ricreato.
+Lightweight HTTP API built with FastAPI and SQLite. The database is created
+automatically at `data/cat_tracker.db` and remains persistent when the
+container is rebuilt.
 
-## Avvio
+## Start
+
+Create the local environment file and choose a long random token:
+
+```bash
+cp .env.example .env
+```
+
+Then start the server:
 
 ```bash
 cd server
 docker compose up --build -d
 ```
 
-Verifica:
+Health check:
 
 ```bash
 curl http://localhost:8000/health
 ```
 
-Interfaccia web con mappa:
+Web dashboard:
 
 ```text
-http://192.168.1.100:8000/
+http://SERVER_LOCAL_IP:8000/
 ```
 
-Documentazione interattiva:
+Interactive API documentation:
 
 ```text
 http://localhost:8000/docs
@@ -31,33 +39,29 @@ http://localhost:8000/docs
 
 ## API
 
-La scrittura delle posizioni richiede l'header:
+Writing positions requires this header:
 
 ```text
-X-Tracker-Token: sostituisci-con-il-token-configurato
+X-Tracker-Token: replace-with-the-configured-token
 ```
 
-Le API di lettura sono disponibili sulla rete locale senza token, così la
-pagina web può aggiornare la mappa. Prima di pubblicare il server su Internet
-sarà necessario proteggere anche queste rotte.
+Read endpoints are available without a token on the local network so the web
+dashboard and Android app can refresh the map. Protect these endpoints before
+exposing the server to the Internet.
 
-Ultima posizione:
+Latest position:
 
 ```bash
-curl \
-  -H 'X-Tracker-Token: sostituisci-con-il-token-configurato' \
-  http://localhost:8000/api/trackers/gatto-1/latest
+curl http://localhost:8000/api/trackers/tracker-1/latest
 ```
 
-Storico, con un massimo configurabile:
+Position history with a configurable maximum result count:
 
 ```bash
-curl \
-  -H 'X-Tracker-Token: sostituisci-con-il-token-configurato' \
-  'http://localhost:8000/api/trackers/gatto-1/locations?limit=100'
+curl 'http://localhost:8000/api/trackers/tracker-1/locations?limit=100'
 ```
 
-## Gestione del database
+## Database management
 
 ```bash
 docker compose exec api python manage_db.py stats
@@ -65,11 +69,12 @@ docker compose exec api python manage_db.py latest
 docker compose exec api python manage_db.py purge --days 30
 ```
 
-Per fermare il server senza cancellare il database:
+Stop the server without deleting the database:
 
 ```bash
 docker compose down
 ```
 
-Non usare `docker compose down -v`: i dati sono comunque in `server/data`, ma
-quel comando è facile da confondere con configurazioni che usano volumi Docker.
+Avoid `docker compose down -v`. The current database is stored in
+`server/data`, but that command can be confused with configurations that use
+Docker-managed volumes.

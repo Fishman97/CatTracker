@@ -31,7 +31,7 @@ import java.time.ZoneId;
 public final class MainActivity extends Activity {
     private static final int PERMISSION_REQUEST_CODE = 100;
     private static final DateTimeFormatter RECEIVED_AT_FORMATTER =
-        DateTimeFormatter.ofPattern("dd/MM HH:mm:ss", Locale.ITALY)
+        DateTimeFormatter.ofPattern("dd/MM HH:mm:ss", Locale.ENGLISH)
             .withZone(ZoneId.systemDefault());
 
     private Switch monitorSwitch;
@@ -187,7 +187,7 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, MonitoringService.class);
         intent.setAction(MonitoringService.ACTION_START);
         startForegroundService(intent);
-        monitorLabel.setText("ACCESO");
+        monitorLabel.setText("ON");
     }
 
     private void stopMonitoring() {
@@ -195,7 +195,7 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, MonitoringService.class);
         intent.setAction(MonitoringService.ACTION_STOP);
         startService(intent);
-        monitorLabel.setText("SPENTO");
+        monitorLabel.setText("OFF");
     }
 
     @Override
@@ -219,7 +219,7 @@ public final class MainActivity extends Activity {
             setSwitchChecked(false);
             Toast.makeText(
                 this,
-                "Il GPS del telefono è necessario per controllare la distanza.",
+                "The phone GPS is required to monitor tracker distance.",
                 Toast.LENGTH_LONG
             ).show();
         }
@@ -227,7 +227,7 @@ public final class MainActivity extends Activity {
 
     private void renderSnapshot(MonitoringRepository.Snapshot snapshot) {
         setSwitchChecked(snapshot.monitoring || pendingMonitoringStart);
-        monitorLabel.setText(snapshot.monitoring ? "ACCESO" : "SPENTO");
+        monitorLabel.setText(snapshot.monitoring ? "ON" : "OFF");
 
         serverStatus.setText(snapshot.serverMessage);
         serverStatus.setTextColor(getColor(
@@ -237,13 +237,13 @@ public final class MainActivity extends Activity {
         if (snapshot.phoneAccuracyMeters == null) {
             phoneGpsStatus.setText(
                 snapshot.monitoring
-                    ? "GPS telefono: ricerca…"
-                    : "GPS telefono: si attiva col monitoraggio"
+                    ? "Phone GPS: searching…"
+                    : "Phone GPS: enabled while monitoring"
             );
         } else {
             phoneGpsStatus.setText(String.format(
-                Locale.ITALY,
-                "GPS telefono: ±%.0f m",
+                Locale.ENGLISH,
+                "Phone GPS: ±%.0f m",
                 snapshot.phoneAccuracyMeters
             ));
         }
@@ -254,7 +254,7 @@ public final class MainActivity extends Activity {
         if (snapshot.alarmReasons.isEmpty()) {
             alarmBanner.setVisibility(View.GONE);
         } else {
-            alarmBanner.setText("ALLARME\n" + String.join("\n", snapshot.alarmReasons));
+            alarmBanner.setText("ALARM\n" + String.join("\n", snapshot.alarmReasons));
             alarmBanner.setVisibility(View.VISIBLE);
         }
     }
@@ -322,9 +322,9 @@ public final class MainActivity extends Activity {
     ) {
         TrackerData data = status.data;
         if (data == null) {
-            stateView.setText(status.stale ? "Nessun segnale" : "In attesa");
+            stateView.setText(status.stale ? "No signal" : "Waiting");
             stateView.setTextColor(getColor(status.stale ? R.color.danger : R.color.muted));
-            coordinatesView.setText("Posizione — · distanza — · sat — · H —");
+            coordinatesView.setText("Position — · distance — · sat — · H —");
             return;
         }
 
@@ -332,10 +332,10 @@ public final class MainActivity extends Activity {
             && status.distanceMeters > AppConfig.MAX_DISTANCE_METERS;
         String receivedAt = formatReceivedAt(data);
         if (status.stale) {
-            stateView.setText(receivedAt + " · non aggiornato");
+            stateView.setText(receivedAt + " · stale");
             stateView.setTextColor(getColor(R.color.danger));
         } else if (tooFar) {
-            stateView.setText(receivedAt + " · oltre 20m");
+            stateView.setText(receivedAt + " · over 20 m");
             stateView.setTextColor(getColor(R.color.danger));
         } else {
             stateView.setText(receivedAt + " · " + formatAge(status.updateAgeMs));
@@ -344,14 +344,14 @@ public final class MainActivity extends Activity {
 
         String distance = status.distanceMeters == null
             ? "—"
-            : String.format(Locale.ITALY, "%.0fm", status.distanceMeters);
+            : String.format(Locale.ENGLISH, "%.0f m", status.distanceMeters);
         String satellites = data.satellites == null ? "—" : data.satellites.toString();
         String hdop = data.hdop == null
             ? "—"
-            : String.format(Locale.ITALY, "%.1f", data.hdop);
+            : String.format(Locale.ENGLISH, "%.1f", data.hdop);
 
         coordinatesView.setText(String.format(
-            Locale.ITALY,
+            Locale.ENGLISH,
             "%.5f, %.5f · %s · %s sat · H %s",
             data.latitude,
             data.longitude,
@@ -363,12 +363,12 @@ public final class MainActivity extends Activity {
 
     private static String formatAge(long ageMs) {
         long seconds = Math.max(0L, ageMs / 1_000L);
-        return seconds < 2 ? "ora" : seconds + " s fa";
+        return seconds < 2 ? "now" : seconds + " s ago";
     }
 
     private static String formatReceivedAt(TrackerData data) {
         return data.receivedAt == null
-            ? "Data sconosciuta"
+            ? "Unknown time"
             : RECEIVED_AT_FORMATTER.format(data.receivedAt);
     }
 

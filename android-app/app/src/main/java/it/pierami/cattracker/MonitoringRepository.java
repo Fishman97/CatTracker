@@ -69,7 +69,7 @@ public final class MonitoringRepository {
             return new Snapshot(
                 false,
                 false,
-                "Server non verificato",
+                "Server not checked",
                 null,
                 null,
                 null,

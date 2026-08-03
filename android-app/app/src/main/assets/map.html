@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -38,7 +38,7 @@
 </head>
 <body>
   <div id="map"></div>
-  <div id="message" class="message">Connessione alla mappa…</div>
+  <div id="message" class="message">Connecting to the map…</div>
   <script src="leaflet.js"></script>
   <script>
     const serverBaseUrl = CatTrackerConfig.getServerBaseUrl();
@@ -105,7 +105,7 @@
           weight: 3,
           fillColor: '#3577d4',
           fillOpacity: 1
-        }).addTo(map).bindTooltip('Tu', {
+        }).addTo(map).bindTooltip('You', {
           permanent: true,
           direction: 'top',
           className: 'cat-label',
@@ -147,7 +147,7 @@
 
         if (trackers.length === 0) {
           message.className = 'message';
-          message.textContent = 'Server raggiunto. In attesa delle posizioni dei tracker.';
+          message.textContent = 'Server connected. Waiting for tracker positions.';
           message.hidden = false;
         } else {
           message.hidden = true;
@@ -159,7 +159,7 @@
         }
       } catch (error) {
         message.className = 'message error';
-        message.textContent = `Mappa non disponibile: server ${serverBaseUrl} non raggiungibile.`;
+        message.textContent = `Map unavailable: server ${serverBaseUrl} cannot be reached.`;
         message.hidden = false;
       }
     }

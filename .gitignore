@@ -1,8 +1,7 @@
 .DS_Store
 
-# Configurazioni locali dei tracker (contengono credenziali)
-firmware/MangoTracker/MangoTracker.ino
-firmware/SushiTracker/SushiTracker.ino
+# Local tracker configurations (contain credentials)
+firmware/*Tracker/*.ino
 
 # Android / Gradle
 android-app/.gradle/
@@ -11,7 +10,7 @@ android-app/**/build/
 android-app/local.properties
 *.apk
 
-# Server locale
+# Local server
 server/.env
 server/data/*.db
 server/__pycache__/

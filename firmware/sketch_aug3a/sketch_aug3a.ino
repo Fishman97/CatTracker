@@ -3,8 +3,8 @@
 #include <TinyGPSPlus.h>
 #include <WiFi.h>
 
-constexpr int GPS_RX_PIN = D7;  // Collegato al TX giallo del GPS
-constexpr int GPS_TX_PIN = D6;  // Collegato all'RX bianco del GPS
+constexpr int GPS_RX_PIN = D7;  // Connected to the yellow GPS TX wire
+constexpr int GPS_TX_PIN = D6;  // Connected to the white GPS RX wire
 constexpr unsigned long GPS_BAUD_RATE = 9600;
 constexpr unsigned long SERIAL_BAUD_RATE = 115200;
 constexpr unsigned long POSITION_PRINT_INTERVAL_MS = 2000;
@@ -14,23 +14,23 @@ constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 10000;
 constexpr unsigned long HTTP_TIMEOUT_MS = 4000;
 
 #ifndef CAT_TRACKER_ID
-#define CAT_TRACKER_ID "gatto-1"
+#define CAT_TRACKER_ID "tracker-1"
 #endif
 
 #ifndef CAT_WIFI_SSID
-#error "Definisci CAT_WIFI_SSID nel file specifico del tracker"
+#error "Define CAT_WIFI_SSID in the tracker-specific sketch"
 #endif
 
 #ifndef CAT_WIFI_PASSWORD
-#error "Definisci CAT_WIFI_PASSWORD nel file specifico del tracker"
+#error "Define CAT_WIFI_PASSWORD in the tracker-specific sketch"
 #endif
 
 #ifndef CAT_SERVER_URL
-#error "Definisci CAT_SERVER_URL nel file specifico del tracker"
+#error "Define CAT_SERVER_URL in the tracker-specific sketch"
 #endif
 
 #ifndef CAT_TRACKER_API_TOKEN
-#error "Definisci CAT_TRACKER_API_TOKEN nel file specifico del tracker"
+#error "Define CAT_TRACKER_API_TOKEN in the tracker-specific sketch"
 #endif
 
 constexpr char TRACKER_ID[] = CAT_TRACKER_ID;
@@ -49,7 +49,7 @@ unsigned long lastWifiAttempt = 0;
 wl_status_t previousWifiStatus = WL_IDLE_STATUS;
 
 void startWifiConnection() {
-  Serial.print("[WiFi] Connessione a ");
+  Serial.print("[WiFi] Connecting to ");
   Serial.println(WIFI_SSID);
 
   WiFi.disconnect();
@@ -62,13 +62,13 @@ void handleWifi() {
 
   if (currentStatus != previousWifiStatus) {
     if (currentStatus == WL_CONNECTED) {
-      Serial.print("[WiFi] Connesso. IP: ");
+      Serial.print("[WiFi] Connected. IP: ");
       Serial.print(WiFi.localIP());
       Serial.print(" | RSSI: ");
       Serial.print(WiFi.RSSI());
       Serial.println(" dBm");
     } else if (previousWifiStatus == WL_CONNECTED) {
-      Serial.println("[WiFi] Connessione persa.");
+      Serial.println("[WiFi] Connection lost.");
     }
 
     previousWifiStatus = currentStatus;
@@ -183,7 +183,7 @@ void uploadPosition(const String& payload) {
   http.setTimeout(HTTP_TIMEOUT_MS);
 
   if (!http.begin(SERVER_URL)) {
-    Serial.println("[Server] Impossibile inizializzare la richiesta HTTP.");
+    Serial.println("[Server] Could not initialize the HTTP request.");
     return;
   }
 
@@ -193,10 +193,10 @@ void uploadPosition(const String& payload) {
   const int responseCode = http.POST(payload);
 
   if (responseCode >= 200 && responseCode < 300) {
-    Serial.print("[Server] Posizione salvata. HTTP ");
+    Serial.print("[Server] Position saved. HTTP ");
     Serial.println(responseCode);
   } else {
-    Serial.print("[Server] Invio fallito. HTTP ");
+    Serial.print("[Server] Upload failed. HTTP ");
     Serial.print(responseCode);
     Serial.print(" | ");
     if (responseCode > 0) {
@@ -229,10 +229,10 @@ void setup() {
   Serial.println("Test GPS Air530Z");
   Serial.print("Tracker: ");
   Serial.println(TRACKER_ID);
-  Serial.println("Il firmware stampera una posizione JSON ogni 2 secondi.");
-  Serial.print("Invio al server ogni 5 secondi: ");
+  Serial.println("The firmware prints a JSON position every 2 seconds.");
+  Serial.print("Uploading to the server every 5 seconds: ");
   Serial.println(SERVER_URL);
-  Serial.println("Attendo dati e fix GPS...");
+  Serial.println("Waiting for GPS data and a valid fix...");
 }
 
 void loop() {
@@ -269,13 +269,13 @@ void loop() {
     lastStatusPrint = now;
 
     if (gps.charsProcessed() < 10) {
-      Serial.println("[ERRORE] Nessun dato ricevuto dal GPS: controllare TX, RX, 3V3 e GND.");
+      Serial.println("[ERROR] No GPS data received: check TX, RX, 3V3, and GND.");
     } else if (!gps.location.isValid() || gps.location.age() >= 3000) {
-      Serial.print("[GPS] Dati ricevuti, ma nessun fix valido. Satelliti visibili/usati: ");
+      Serial.print("[GPS] Data received, but there is no valid fix. Visible/used satellites: ");
       if (gps.satellites.isValid()) {
         Serial.println(gps.satellites.value());
       } else {
-        Serial.println("non disponibili");
+        Serial.println("unavailable");
       }
     }
   }

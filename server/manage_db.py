@@ -16,9 +16,9 @@ def show_stats() -> None:
 
     print(f"Database: {DATABASE_PATH}")
     print(f"Tracker: {trackers}")
-    print(f"Posizioni: {total}")
-    print(f"Prima posizione: {oldest or '-'}")
-    print(f"Ultima posizione: {newest or '-'}")
+    print(f"Positions: {total}")
+    print(f"Oldest position: {oldest or '-'}")
+    print(f"Latest position: {newest or '-'}")
 
 
 def show_latest() -> None:
@@ -35,7 +35,7 @@ def show_latest() -> None:
         ).fetchall()
 
     if not rows:
-        print("Nessuna posizione salvata.")
+        print("No saved positions.")
         return
 
     for row in rows:
@@ -56,15 +56,15 @@ def purge(days: int) -> None:
             (cutoff_text,),
         )
 
-    print(f"Eliminate {cursor.rowcount} posizioni più vecchie di {days} giorni.")
+    print(f"Deleted {cursor.rowcount} positions older than {days} days.")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gestione database CatTracker")
+    parser = argparse.ArgumentParser(description="Manage the CatTracker database")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("stats", help="Mostra statistiche del database")
-    subparsers.add_parser("latest", help="Mostra l'ultima posizione di ogni tracker")
-    purge_parser = subparsers.add_parser("purge", help="Elimina dati vecchi")
+    subparsers.add_parser("stats", help="Show database statistics")
+    subparsers.add_parser("latest", help="Show the latest position for every tracker")
+    purge_parser = subparsers.add_parser("purge", help="Delete old data")
     purge_parser.add_argument("--days", type=int, required=True)
     args = parser.parse_args()
 
@@ -76,7 +76,7 @@ def main() -> None:
         show_latest()
     elif args.command == "purge":
         if args.days < 1:
-            parser.error("--days deve essere almeno 1")
+            parser.error("--days must be at least 1")
         purge(args.days)
 
 

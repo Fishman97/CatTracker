@@ -43,7 +43,7 @@ def require_token(
     if not TRACKER_API_TOKEN:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="TRACKER_API_TOKEN non configurato sul server",
+            detail="TRACKER_API_TOKEN is not configured on the server",
         )
 
     if not x_tracker_token or not secrets.compare_digest(
@@ -52,7 +52,7 @@ def require_token(
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token non valido",
+            detail="Invalid token",
         )
 
 
@@ -187,7 +187,7 @@ def latest_location(tracker_id: str) -> dict:
         ).fetchone()
 
     if row is None:
-        raise HTTPException(status_code=404, detail="Tracker non trovato")
+        raise HTTPException(status_code=404, detail="Tracker not found")
 
     return serialize_location(dict(row))
 

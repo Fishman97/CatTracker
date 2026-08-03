@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#10221c">
-    <title>CatTracker — Posizione gatti</title>
+    <title>CatTracker — Live positions</title>
     <meta
       name="description"
-      content="Mappa locale delle ultime posizioni ricevute dai tracker dei gatti."
+      content="Local map of the latest positions received from GPS trackers."
     >
     <link
       rel="stylesheet"
@@ -17,34 +17,34 @@
   </head>
   <body>
     <main class="app-shell">
-      <section class="map-region" aria-label="Mappa delle posizioni">
+      <section class="map-region" aria-label="Position map">
         <div id="map"></div>
 
         <header class="topbar">
           <div>
-            <p class="eyebrow">Rete locale</p>
+            <p class="eyebrow">Local network</p>
             <h1>CatTracker</h1>
           </div>
           <div class="server-state" id="server-state" aria-live="polite">
             <span class="state-dot"></span>
-            <span id="server-state-label">Connessione…</span>
+            <span id="server-state-label">Connecting…</span>
           </div>
         </header>
 
         <div class="map-legend" aria-hidden="true">
           <span class="legend-dot"></span>
-          Posizione più recente
+          Latest position
         </div>
       </section>
 
-      <aside class="tracker-panel" aria-label="Stato dei tracker">
+      <aside class="tracker-panel" aria-label="Tracker status">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">Ultimi dati ricevuti</p>
-            <h2>I tuoi gatti</h2>
+            <p class="eyebrow">Latest received data</p>
+            <h2>Your trackers</h2>
           </div>
           <button id="fit-button" class="quiet-button" type="button">
-            Mostra tutti
+            Show all
           </button>
         </div>
 
@@ -52,17 +52,17 @@
 
         <div id="empty-state" class="empty-state">
           <div class="waiting-pulse"></div>
-          <h3>In attesa della prima posizione</h3>
+          <h3>Waiting for the first position</h3>
           <p>
-            Quando un tracker invierà un punto GPS, comparirà automaticamente
-            sulla mappa.
+            A tracker will appear automatically when it sends its first GPS
+            position.
           </p>
         </div>
 
         <div id="tracker-list" class="tracker-list"></div>
 
         <footer class="panel-footer">
-          <span>Aggiornamento automatico ogni 3 secondi</span>
+          <span>Refreshes automatically every 3 seconds</span>
           <span id="last-refresh">—</span>
         </footer>
       </aside>

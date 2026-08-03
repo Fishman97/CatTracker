@@ -47,7 +47,7 @@ public final class MonitoringService extends Service implements LocationListener
     private long monitoringStartedElapsed;
     private boolean started;
     private boolean serverConnected;
-    private String serverMessage = "Connessione al server…";
+    private String serverMessage = "Connecting to server…";
 
     @Override
     public void onCreate() {
@@ -71,7 +71,7 @@ public final class MonitoringService extends Service implements LocationListener
             return START_NOT_STICKY;
         }
 
-        Notification notification = buildNotification("Avvio monitoraggio…");
+        Notification notification = buildNotification("Starting monitoring…");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -144,7 +144,7 @@ public final class MonitoringService extends Service implements LocationListener
 
             synchronized (stateLock) {
                 serverConnected = true;
-                serverMessage = "Server connesso";
+                serverMessage = "Server connected";
 
                 for (TrackerData tracker : trackers) {
                     String trackerKey = normalizedTrackerKey(tracker.trackerId);
@@ -162,7 +162,7 @@ public final class MonitoringService extends Service implements LocationListener
         } catch (Exception exception) {
             synchronized (stateLock) {
                 serverConnected = false;
-                serverMessage = "Server non raggiungibile";
+                serverMessage = "Server unreachable";
             }
         }
 
@@ -228,11 +228,11 @@ public final class MonitoringService extends Service implements LocationListener
 
     private static String trackerStatusesNotificationText(int trackerCount) {
         if (trackerCount == 0) {
-            return "In attesa dei tracker";
+            return "Waiting for trackers";
         }
         return trackerCount == 1
-            ? "1 tracker sotto controllo"
-            : trackerCount + " tracker sotto controllo";
+            ? "1 tracker monitored"
+            : trackerCount + " trackers monitored";
     }
 
     private MonitoringRepository.TrackerStatus createTrackerStatus(
@@ -279,7 +279,7 @@ public final class MonitoringService extends Service implements LocationListener
         List<String> reasons
     ) {
         if (status.stale) {
-            reasons.add(status.name + ": nessun aggiornamento da più di 10 secondi");
+            reasons.add(status.name + ": no update for more than 10 seconds");
         }
 
         boolean phoneLocationIsPrecise = phoneLocation != null
@@ -290,8 +290,8 @@ public final class MonitoringService extends Service implements LocationListener
             && status.distanceMeters != null
             && status.distanceMeters > AppConfig.MAX_DISTANCE_METERS) {
             reasons.add(String.format(
-                Locale.ITALY,
-                "%s è a %.0f metri dal telefono",
+                Locale.ENGLISH,
+                "%s is %.0f metres away from the phone",
                 status.name,
                 status.distanceMeters
             ));
@@ -344,7 +344,7 @@ public final class MonitoringService extends Service implements LocationListener
 
         return new Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("CatTracker attivo")
+            .setContentTitle("CatTracker active")
             .setContentText(text)
             .setContentIntent(pendingIntent)
             .setCategory(Notification.CATEGORY_SERVICE)

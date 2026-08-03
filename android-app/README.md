@@ -1,57 +1,49 @@
 # CatTracker Android
 
-Applicazione Android locale per monitorare un numero variabile di tracker sulla
-stessa rete Wi-Fi del server.
+Local Android application for monitoring any number of trackers on the same
+Wi-Fi network as the server.
 
-## Funzioni
+## Features
 
-- Crea automaticamente una scheda per ogni `trackerId` restituito dal server.
-- Visualizza la mappa servita dal Mac.
-- Avvia e arresta il monitoraggio con uno switch.
-- Usa un servizio in primo piano, quindi il controllo prosegue con l'app in
-  secondo piano o con lo schermo spento.
-- Riproduce l'allarme di sistema quando un tracker non produce un nuovo record
-  per più di 10 secondi.
-- Riproduce l'allarme quando la distanza tra il GPS del telefono e un tracker
-  supera 20 metri.
+- Creates a card automatically for every `trackerId` returned by the server.
+- Shows tracker and phone locations on a map.
+- Starts and stops monitoring with a switch.
+- Uses a foreground service, so monitoring continues in the background and
+  while the screen is off.
+- Sounds an alarm when a tracker has not produced a new record for more than
+  10 seconds.
+- Sounds an alarm when a tracker is more than 20 metres from the phone GPS
+  position.
 
-Per evitare falsi allarmi di distanza, il confronto viene eseguito soltanto
-quando la precisione dichiarata dal GPS del telefono è entro 25 metri. Lo stato
-degli aggiornamenti continua invece a essere controllato sempre.
+To reduce false distance alarms, distance is evaluated only when the phone
+reports a GPS accuracy of 25 metres or better. Stale updates are always checked.
 
-## Server locale
+## Local server
 
-L'indirizzo è configurato in:
+The server address is configured in:
 
 ```text
 app/src/main/java/it/pierami/cattracker/AppConfig.java
 ```
 
-Valore attuale:
+The Mac and phone must be connected to the same local network. The server
+container must be running, and the Mac must remain awake.
 
-```text
-http://192.168.1.100:8000
-```
+## Build
 
-Il Mac e il telefono devono essere collegati alla stessa rete locale, il
-container del server deve essere attivo e il Mac non deve essere in sospensione.
-
-## Compilazione
-
-Aprire la cartella `android-app` con Android Studio oppure eseguire:
+Open `android-app` in Android Studio or run:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-In questo workspace è disponibile anche una compilazione locale leggera che non
-usa Gradle:
+This workspace also provides a lightweight local build script:
 
 ```bash
 ./build-debug-apk.sh
 ```
 
-L'APK già pronto viene generato in:
+The generated APK is written to:
 
 ```text
 app/build/outputs/apk/debug/CatTracker-debug.apk

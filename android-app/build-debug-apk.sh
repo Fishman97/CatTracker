@@ -27,8 +27,8 @@ mkdir -p \
     -A app/src/main/assets \
     --min-sdk-version 26 \
     --target-sdk-version 36 \
-    --version-code 6 \
-    --version-name 1.5 \
+    --version-code 7 \
+    --version-name 1.6 \
     "$ANDROID_BUILD_OUT/compiled/resources.zip"
 
 find app/src/main/java "$ANDROID_BUILD_OUT/gen" -name '*.java' -print0 \
@@ -67,4 +67,4 @@ jar --create \
     "$ANDROID_BUILD_OUT/app-aligned.apk"
 
 "$ANDROID_BUILD_TOOLS/apksigner" verify --verbose "$APK_DESTINATION"
-printf 'APK creato: %s\n' "$APK_DESTINATION"
+printf 'APK created: %s\n' "$APK_DESTINATION"

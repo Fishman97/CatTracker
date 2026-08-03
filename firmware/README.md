@@ -1,19 +1,21 @@
-# Firmware dei tracker
+# Tracker firmware
 
-Ogni dispositivo utilizza uno sketch Arduino specifico creato a partire da
+Each device uses a tracker-specific Arduino sketch based on
 `TrackerExample/TrackerExample.ino`.
 
-Entrambi utilizzano la stessa implementazione contenuta in
-`sketch_aug3a/sketch_aug3a.ino`. Ogni sketch specifico contiene il nome del
-tracker, le credenziali Wi-Fi, l'indirizzo del server e il token API.
+All tracker sketches include the shared implementation in
+`sketch_aug3a/sketch_aug3a.ino`. A device-specific sketch defines the tracker
+name, Wi-Fi credentials, server address, and API token.
 
-I file reali dei tracker sono esclusi da Git perché contengono credenziali.
-`TrackerExample/TrackerExample.ino` mostra tutte le impostazioni
-necessarie senza includere dati privati. Per aggiungere un nuovo tracker,
-duplica la cartella di esempio, rinomina cartella e file `.ino` con lo stesso
-nome e modifica le cinque costanti iniziali.
+Real tracker files are excluded from Git because they contain credentials.
+`TrackerExample/TrackerExample.ino` documents every required setting without
+including private values. To add a tracker:
 
-Aprire uno dei due file nell'Arduino IDE, selezionare `XIAO_ESP32C3` e caricarlo
-sulla scheda corrispondente. Nel monitor seriale, all'avvio, viene mostrato il
-nome del tracker per permettere di verificare di aver caricato la variante
-corretta.
+1. Duplicate the `TrackerExample` directory.
+2. Give the new directory and its `.ino` file the same name.
+3. Update the five configuration constants at the top of the sketch.
+4. Open the sketch in Arduino IDE.
+5. Select `XIAO_ESP32C3` and upload it to the matching board.
+
+The Serial Monitor prints the tracker ID at startup so the installed variant
+can be verified.

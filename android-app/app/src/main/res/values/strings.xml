@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CatTracker</string>
-    <string name="monitoring_channel_name">Monitoraggio gatti</string>
-    <string name="monitoring_channel_description">Mantiene attivi GPS e controllo dei tracker</string>
+    <string name="monitoring_channel_name">Tracker monitoring</string>
+    <string name="monitoring_channel_description">Keeps GPS and tracker monitoring active</string>
 </resources>
