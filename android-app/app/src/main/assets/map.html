@@ -40,6 +40,7 @@
     }).setView([42.5, 12.5], 6);
     const layers = new Map();
     let initialFitDone = false;
+    let initialPhoneFocusDone = false;
     let phoneMarker = null;
     let phoneAccuracyCircle = null;
 
@@ -97,7 +98,11 @@
           .setLatLng(point)
           .setRadius(Math.max(accuracyMeters, 1));
       }
-      map.setView(point, 18, { animate: true });
+      if (!initialPhoneFocusDone) {
+        map.setView(point, 18, { animate: true });
+        initialPhoneFocusDone = true;
+        initialFitDone = true;
+      }
     };
 
     async function refreshTrackers() {

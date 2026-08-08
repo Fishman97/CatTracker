@@ -12,6 +12,7 @@ Wi-Fi network as the server.
 - Uses the firmware-defined tracker color for both its card legend and map
   marker.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
+- Focuses the phone once when the map opens, then preserves manual zoom and pan.
 - Starts and stops monitoring with a switch.
 - Uses a foreground service, so monitoring continues in the background and
   while the screen is off.
