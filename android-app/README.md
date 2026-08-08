@@ -20,10 +20,11 @@ Wi-Fi network as the server.
 - Starts monitoring automatically when the app opens.
 - Uses a foreground service, so monitoring continues in the background and
   while the screen is off.
-- Sounds an alarm when a tracker has not produced a new record for more than
-  10 seconds.
+- Sounds an alarm when a tracker has not produced a new record within the
+  configured interval, defaulting to 10 seconds.
 - Provides a settings page for choosing the maximum tracker distance, with a
   default of 20 metres.
+- Allows the missing-update alarm delay to be configured from 3 to 3600 seconds.
 - Sounds an alarm when a tracker exceeds the configured distance from the phone
   GPS position.
 - Shows an exclamation mark on each tracker card currently causing an alarm.

@@ -479,7 +479,8 @@ public final class MainActivity extends Activity {
 
         try {
             MonitoringRepository.publishDiscoveredTrackers(
-                trackerApiClient.fetchTrackers()
+                trackerApiClient.fetchTrackers(),
+                AppPreferences.getStaleAlarmMilliseconds(this)
             );
         } catch (Exception ignored) {
             MonitoringRepository.publishDiscoveryFailure();

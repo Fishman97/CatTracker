@@ -54,8 +54,9 @@ device list or client-side color mapping.
 - Validate, persist, and return each tracker's firmware-defined display color.
 - Start Android monitoring automatically when the app opens and continue it in
   the background.
-- Alarm after 10 seconds without a new update or beyond a user-configured
-  distance from the phone, defaulting to 20 metres.
+- Alarm after a user-configured period without a new update, defaulting to 10
+  seconds, or beyond a user-configured distance from the phone, defaulting to
+  20 metres.
 - Route Android alarm beeps through the media stream so the phone's media
   volume controls them.
 - Allow audible alarm playback to be toggled independently while preserving

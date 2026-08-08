@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 public final class AppPreferences {
     private static final String PREFERENCES_NAME = "cat_tracker_settings";
     private static final String KEY_MAX_DISTANCE_METERS = "max_distance_meters";
+    private static final String KEY_STALE_ALARM_SECONDS = "stale_alarm_seconds";
     private static final String KEY_ALARM_SOUND_ENABLED = "alarm_sound_enabled";
 
     private AppPreferences() {
@@ -27,6 +28,29 @@ public final class AppPreferences {
         preferences(context)
             .edit()
             .putFloat(KEY_MAX_DISTANCE_METERS, distanceMeters)
+            .apply();
+    }
+
+    public static int getStaleAlarmSeconds(Context context) {
+        return preferences(context).getInt(
+            KEY_STALE_ALARM_SECONDS,
+            AppConfig.DEFAULT_STALE_ALARM_SECONDS
+        );
+    }
+
+    public static long getStaleAlarmMilliseconds(Context context) {
+        return getStaleAlarmSeconds(context) * 1_000L;
+    }
+
+    public static void setStaleAlarmSeconds(Context context, int seconds) {
+        if (seconds < AppConfig.MIN_STALE_ALARM_SECONDS
+            || seconds > AppConfig.MAX_STALE_ALARM_SECONDS) {
+            throw new IllegalArgumentException("Stale alarm delay is outside the allowed range");
+        }
+
+        preferences(context)
+            .edit()
+            .putInt(KEY_STALE_ALARM_SECONDS, seconds)
             .apply();
     }
 

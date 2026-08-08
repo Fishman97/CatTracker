@@ -110,7 +110,10 @@ public final class MonitoringRepository {
         });
     }
 
-    public static void publishDiscoveredTrackers(List<TrackerData> discoveredTrackers) {
+    public static void publishDiscoveredTrackers(
+        List<TrackerData> discoveredTrackers,
+        long staleAfterMs
+    ) {
         Snapshot previous = current;
         if (previous.monitoring) {
             return;
@@ -130,7 +133,7 @@ public final class MonitoringRepository {
                 tracker.trackerId.trim(),
                 tracker,
                 null,
-                updateAgeMs > AppConfig.STALE_AFTER_MS,
+                updateAgeMs > staleAfterMs,
                 updateAgeMs
             ));
         }

@@ -14,6 +14,7 @@ public final class SettingsActivity extends Activity {
     private View root;
     private View header;
     private EditText maxDistanceInput;
+    private EditText staleAlarmSecondsInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,6 +24,7 @@ public final class SettingsActivity extends Activity {
         root = findViewById(R.id.settingsRoot);
         header = findViewById(R.id.settingsHeader);
         maxDistanceInput = findViewById(R.id.maxDistanceInput);
+        staleAlarmSecondsInput = findViewById(R.id.staleAlarmSecondsInput);
         Button saveButton = findViewById(R.id.saveSettingsButton);
         TextView phoneAccuracyDescription = findViewById(
             R.id.phoneAccuracyDescription
@@ -34,6 +36,9 @@ public final class SettingsActivity extends Activity {
 
         maxDistanceInput.setText(formatDistance(
             AppPreferences.getMaxDistanceMeters(this)
+        ));
+        staleAlarmSecondsInput.setText(Integer.toString(
+            AppPreferences.getStaleAlarmSeconds(this)
         ));
         phoneAccuracyDescription.setText(String.format(
             Locale.ENGLISH,
@@ -66,10 +71,10 @@ public final class SettingsActivity extends Activity {
     }
 
     private void saveSettings() {
-        String rawValue = maxDistanceInput.getText().toString().trim();
+        String rawDistance = maxDistanceInput.getText().toString().trim();
         float distanceMeters;
         try {
-            distanceMeters = Float.parseFloat(rawValue.replace(',', '.'));
+            distanceMeters = Float.parseFloat(rawDistance.replace(',', '.'));
         } catch (NumberFormatException exception) {
             maxDistanceInput.setError("Enter a valid distance");
             return;
@@ -86,7 +91,28 @@ public final class SettingsActivity extends Activity {
             return;
         }
 
+        String rawStaleSeconds = staleAlarmSecondsInput.getText().toString().trim();
+        int staleAlarmSeconds;
+        try {
+            staleAlarmSeconds = Integer.parseInt(rawStaleSeconds);
+        } catch (NumberFormatException exception) {
+            staleAlarmSecondsInput.setError("Enter a valid number of seconds");
+            return;
+        }
+
+        if (staleAlarmSeconds < AppConfig.MIN_STALE_ALARM_SECONDS
+            || staleAlarmSeconds > AppConfig.MAX_STALE_ALARM_SECONDS) {
+            staleAlarmSecondsInput.setError(String.format(
+                Locale.ENGLISH,
+                "Choose a value from %d to %d seconds",
+                AppConfig.MIN_STALE_ALARM_SECONDS,
+                AppConfig.MAX_STALE_ALARM_SECONDS
+            ));
+            return;
+        }
+
         AppPreferences.setMaxDistanceMeters(this, distanceMeters);
+        AppPreferences.setStaleAlarmSeconds(this, staleAlarmSeconds);
         Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
         finish();
     }

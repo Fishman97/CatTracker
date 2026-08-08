@@ -263,7 +263,7 @@ public final class MonitoringService extends Service implements LocationListener
             );
             updateAge = Math.max(updateAge, serverReceivedAge);
         }
-        boolean stale = updateAge > AppConfig.STALE_AFTER_MS;
+        boolean stale = updateAge > AppPreferences.getStaleAlarmMilliseconds(this);
         Float distance = calculateDistance(data);
 
         String displayName = data == null ? trackerKey : data.trackerId;
@@ -292,7 +292,12 @@ public final class MonitoringService extends Service implements LocationListener
         List<String> reasons
     ) {
         if (status.stale) {
-            reasons.add(status.name + ": no update for more than 10 seconds");
+            reasons.add(
+                status.name
+                    + ": no update for more than "
+                    + AppPreferences.getStaleAlarmSeconds(this)
+                    + " seconds"
+            );
         }
 
         boolean phoneLocationIsPrecise = phoneLocation != null
