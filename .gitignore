@@ -8,7 +8,7 @@ android-app/.gradle/
 android-app/.idea/
 android-app/**/build/
 android-app/local.properties
-android-app/app/src/main/java/it/pierami/cattracker/AppSecrets.java
+android-app/app/src/main/java/eu/pierami/cattracker/AppSecrets.java
 *.apk
 
 # Local server

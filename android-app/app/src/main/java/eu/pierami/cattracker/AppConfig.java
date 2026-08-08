@@ -1,4 +1,4 @@
-package it.pierami.cattracker;
+package eu.pierami.cattracker;
 
 public final class AppConfig {
     public static final String SERVER_BASE_URL = "http://192.168.1.100:8000";

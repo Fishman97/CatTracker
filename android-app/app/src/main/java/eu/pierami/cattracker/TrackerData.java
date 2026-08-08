@@ -1,4 +1,4 @@
-package it.pierami.cattracker;
+package eu.pierami.cattracker;
 
 import java.time.Instant;
 

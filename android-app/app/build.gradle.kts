@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "it.pierami.cattracker"
+    namespace = "eu.pierami.cattracker"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "it.pierami.cattracker"
+        applicationId = "eu.pierami.cattracker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "1.29"
+        versionCode = 31
+        versionName = "1.30"
     }
 
     buildTypes {

@@ -1,4 +1,4 @@
-package it.pierami.cattracker;
+package eu.pierami.cattracker;
 
 import org.json.JSONArray;
 import org.json.JSONException;

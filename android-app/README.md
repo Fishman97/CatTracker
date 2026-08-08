@@ -3,6 +3,8 @@
 Local Android application for monitoring any number of trackers on the same
 Wi-Fi network as the server.
 
+The Android application ID is `eu.pierami.cattracker`.
+
 ## Features
 
 - Creates a card automatically for every `trackerId` returned by the server.
@@ -56,7 +58,7 @@ uncertain phone position would make distance alarms unreliable.
 The server address is configured in:
 
 ```text
-app/src/main/java/it/pierami/cattracker/AppConfig.java
+app/src/main/java/eu/pierami/cattracker/AppConfig.java
 ```
 
 Reading tracker positions also requires the server's separate reader token.
@@ -64,8 +66,8 @@ Copy the local example before building:
 
 ```bash
 cp \
-  app/src/main/java/it/pierami/cattracker/AppSecrets.java.example \
-  app/src/main/java/it/pierami/cattracker/AppSecrets.java
+  app/src/main/java/eu/pierami/cattracker/AppSecrets.java.example \
+  app/src/main/java/eu/pierami/cattracker/AppSecrets.java
 ```
 
 Then set `READER_API_TOKEN` in the generated `AppSecrets.java` to the same value

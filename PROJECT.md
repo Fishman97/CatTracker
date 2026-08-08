@@ -33,7 +33,8 @@ inexpensive, repairable hardware and locally owned data.
 
 - Arduino firmware for Seeed Studio XIAO ESP32C3 and Grove Air530Z GNSS.
 - FastAPI and SQLite server packaged with Docker Compose.
-- Native Android application in Java with a Leaflet/OpenStreetMap WebView.
+- Native Android application in Java with application ID
+  `eu.pierami.cattracker` and a Leaflet/OpenStreetMap WebView.
 
 ### Architecture
 

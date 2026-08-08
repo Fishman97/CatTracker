@@ -1,4 +1,4 @@
-package it.pierami.cattracker;
+package eu.pierami.cattracker;
 
 import android.Manifest;
 import android.app.Notification;
@@ -28,12 +28,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public final class MonitoringService extends Service implements LocationListener {
-    public static final String ACTION_START = "it.pierami.cattracker.START_MONITORING";
-    public static final String ACTION_STOP = "it.pierami.cattracker.STOP_MONITORING";
+    public static final String ACTION_START = "eu.pierami.cattracker.START_MONITORING";
+    public static final String ACTION_STOP = "eu.pierami.cattracker.STOP_MONITORING";
     public static final String ACTION_ALARM_PREFERENCE_CHANGED =
-        "it.pierami.cattracker.ALARM_PREFERENCE_CHANGED";
+        "eu.pierami.cattracker.ALARM_PREFERENCE_CHANGED";
     public static final String ACTION_TRACKER_VISIBILITY_CHANGED =
-        "it.pierami.cattracker.TRACKER_VISIBILITY_CHANGED";
+        "eu.pierami.cattracker.TRACKER_VISIBILITY_CHANGED";
 
     private static final String CHANNEL_ID = "cat_tracker_monitoring";
     private static final int NOTIFICATION_ID = 42;
