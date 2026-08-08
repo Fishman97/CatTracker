@@ -11,12 +11,14 @@ if (new URLSearchParams(window.location.search).get("embed") === "1") {
 const map = L.map("map", {
   zoomControl: false,
   attributionControl: true,
+  maxZoom: 22,
 }).setView(DEFAULT_CENTER, 6);
 
 L.control.zoom({ position: "bottomleft" }).addTo(map);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
+  maxNativeZoom: 19,
+  maxZoom: 22,
   attribution: "&copy; OpenStreetMap contributors",
 }).addTo(map);
 

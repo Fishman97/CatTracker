@@ -9,6 +9,7 @@ Wi-Fi network as the server.
 - Refreshes the visible tracker list while the app is open, even when active
   monitoring is switched off.
 - Shows tracker and phone locations on a map.
+- Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
 - Starts and stops monitoring with a switch.
 - Uses a foreground service, so monitoring continues in the background and
   while the screen is off.
