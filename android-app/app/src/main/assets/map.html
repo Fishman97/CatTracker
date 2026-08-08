@@ -130,7 +130,10 @@
     async function refreshTrackers() {
       try {
         const response = await fetch(`${serverBaseUrl}/api/trackers`, {
-          cache: 'no-store'
+          cache: 'no-store',
+          headers: {
+            'X-Reader-Token': CatTrackerConfig.getReaderApiToken()
+          }
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 

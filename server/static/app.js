@@ -2,6 +2,7 @@ const REFRESH_INTERVAL_MS = 3000;
 const STALE_AFTER_MS = 15000;
 const DEFAULT_CENTER = [42.5, 12.5];
 const TRACKER_COLORS = ["#1e7457", "#e1773d", "#496eb5", "#a0588f"];
+const READER_TOKEN_STORAGE_KEY = "catTrackerReaderToken";
 
 if (new URLSearchParams(window.location.search).get("embed") === "1") {
   document.body.classList.add("embedded-map");
@@ -26,10 +27,30 @@ const serverState = document.querySelector("#server-state");
 const serverStateLabel = document.querySelector("#server-state-label");
 const lastRefresh = document.querySelector("#last-refresh");
 const fitButton = document.querySelector("#fit-button");
+const authOverlay = document.querySelector("#auth-overlay");
+const authForm = document.querySelector("#auth-form");
+const authInput = document.querySelector("#reader-token");
+const authError = document.querySelector("#auth-error");
 
 const mapItems = new Map();
 let hasFittedInitialData = false;
 let trackerSignature = "";
+
+function readerToken() {
+  return sessionStorage.getItem(READER_TOKEN_STORAGE_KEY) || "";
+}
+
+function showAuthentication(message = "") {
+  authError.textContent = message;
+  authError.hidden = message.length === 0;
+  authOverlay.hidden = false;
+  authInput.focus();
+}
+
+function hideAuthentication() {
+  authError.hidden = true;
+  authOverlay.hidden = true;
+}
 
 function colorForTracker(index) {
   return TRACKER_COLORS[index % TRACKER_COLORS.length];
@@ -264,13 +285,28 @@ function setConnectionState(state, label) {
 }
 
 async function refreshTrackers() {
+  const token = readerToken();
+  if (!token) {
+    showAuthentication();
+    return;
+  }
+
   try {
-    const response = await fetch("/api/trackers", { cache: "no-store" });
+    const response = await fetch("/api/trackers", {
+      cache: "no-store",
+      headers: { "X-Reader-Token": token },
+    });
+    if (response.status === 401) {
+      sessionStorage.removeItem(READER_TOKEN_STORAGE_KEY);
+      showAuthentication("The reader token is not valid.");
+      return;
+    }
     if (!response.ok) {
       throw new Error(`The server returned HTTP ${response.status}`);
     }
 
     const trackers = await response.json();
+    hideAuthentication();
     renderTrackers(trackers);
     errorMessage.hidden = true;
     setConnectionState("online", "Server connected");
@@ -287,6 +323,18 @@ async function refreshTrackers() {
 }
 
 fitButton.addEventListener("click", fitAllTrackers);
+
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const token = authInput.value.trim();
+  if (!token) {
+    showAuthentication("Enter the reader token.");
+    return;
+  }
+  sessionStorage.setItem(READER_TOKEN_STORAGE_KEY, token);
+  authInput.value = "";
+  refreshTrackers();
+});
 
 refreshTrackers();
 setInterval(refreshTrackers, REFRESH_INTERVAL_MS);

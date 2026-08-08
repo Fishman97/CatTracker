@@ -6,10 +6,17 @@ container is rebuilt.
 
 ## Start
 
-Create the local environment file and choose a long random token:
+Create the local environment file and choose two different long random tokens:
 
 ```bash
 cp .env.example .env
+```
+
+Configure two different random values in `.env`:
+
+```text
+TRACKER_API_TOKEN=write-only-token-used-by-the-firmware
+READER_API_TOKEN=read-only-token-used-by-the-app-and-dashboard
 ```
 
 Then start the server:
@@ -45,20 +52,27 @@ Writing positions requires this header:
 X-Tracker-Token: replace-with-the-configured-token
 ```
 
-Read endpoints are available without a token on the local network so the web
-dashboard and Android app can refresh the map. Protect these endpoints before
-exposing the server to the Internet.
+Every `/api/trackers` read endpoint requires the separate reader header:
+
+```text
+X-Reader-Token: replace-with-the-configured-reader-token
+```
+
+The dashboard asks for this token and retains it only for the current browser
+session. The Android app includes its local reader token in each API request.
 
 Latest position:
 
 ```bash
-curl http://localhost:8000/api/trackers/tracker-1/latest
+curl -H 'X-Reader-Token: your-reader-token' \
+  http://localhost:8000/api/trackers/tracker-1/latest
 ```
 
 Position history with a configurable maximum result count:
 
 ```bash
-curl 'http://localhost:8000/api/trackers/tracker-1/locations?limit=100'
+curl -H 'X-Reader-Token: your-reader-token' \
+  'http://localhost:8000/api/trackers/tracker-1/locations?limit=100'
 ```
 
 ## Database management

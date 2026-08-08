@@ -13,6 +13,7 @@ from .database import database, initialize_database
 
 
 TRACKER_API_TOKEN = os.getenv("TRACKER_API_TOKEN", "")
+READER_API_TOKEN = os.getenv("READER_API_TOKEN", "")
 
 
 class LocationInput(BaseModel):
@@ -37,7 +38,7 @@ class LocationInput(BaseModel):
     wifi_rssi: int | None = Field(default=None, alias="wifiRssi")
 
 
-def require_token(
+def require_write_token(
     x_tracker_token: Annotated[str | None, Header()] = None,
 ) -> None:
     if not TRACKER_API_TOKEN:
@@ -52,7 +53,26 @@ def require_token(
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+            detail="Invalid tracker write token",
+        )
+
+
+def require_read_token(
+    x_reader_token: Annotated[str | None, Header()] = None,
+) -> None:
+    if not READER_API_TOKEN:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="READER_API_TOKEN is not configured on the server",
+        )
+
+    if not x_reader_token or not secrets.compare_digest(
+        x_reader_token,
+        READER_API_TOKEN,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid reader token",
         )
 
 
@@ -104,7 +124,7 @@ def health() -> dict:
 @app.post(
     "/api/locations",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_write_token)],
 )
 def create_location(location: LocationInput) -> dict:
     gps_timestamp = location.timestamp.isoformat().replace("+00:00", "Z") if location.timestamp else None
@@ -152,6 +172,7 @@ def create_location(location: LocationInput) -> dict:
 
 @app.get(
     "/api/trackers",
+    dependencies=[Depends(require_read_token)],
 )
 def list_trackers() -> list[dict]:
     with database() as connection:
@@ -173,6 +194,7 @@ def list_trackers() -> list[dict]:
 
 @app.get(
     "/api/trackers/{tracker_id}/latest",
+    dependencies=[Depends(require_read_token)],
 )
 def latest_location(tracker_id: str) -> dict:
     with database() as connection:
@@ -194,6 +216,7 @@ def latest_location(tracker_id: str) -> dict:
 
 @app.get(
     "/api/trackers/{tracker_id}/locations",
+    dependencies=[Depends(require_read_token)],
 )
 def location_history(
     tracker_id: str,

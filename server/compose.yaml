@@ -8,5 +8,6 @@ services:
     environment:
       DATABASE_PATH: /data/cat_tracker.db
       TRACKER_API_TOKEN: ${TRACKER_API_TOKEN}
+      READER_API_TOKEN: ${READER_API_TOKEN}
     volumes:
       - ./data:/data

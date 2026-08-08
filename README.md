@@ -99,4 +99,8 @@ and API token, so they are excluded from Git. To create one, copy
 `firmware/TrackerExample/TrackerExample.ino`, give the folder and `.ino` file
 the same new name, and replace the example values.
 
+The server uses separate write and read tokens. Tracker firmware receives only
+the write token, while the Android app and browser dashboard receive only the
+reader token. Local files containing either credential are excluded from Git.
+
 See the README in each project directory for setup and usage instructions.

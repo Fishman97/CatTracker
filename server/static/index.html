@@ -16,6 +16,27 @@
     <link rel="stylesheet" href="/static/styles.css">
   </head>
   <body>
+    <div id="auth-overlay" class="auth-overlay">
+      <form id="auth-form" class="auth-card">
+        <p class="eyebrow">Protected positions</p>
+        <h2>Reader access</h2>
+        <p>
+          Enter the reader token configured on the CatTracker server. It is
+          retained only for this browser session.
+        </p>
+        <label for="reader-token">Reader API token</label>
+        <input
+          id="reader-token"
+          name="reader-token"
+          type="password"
+          autocomplete="off"
+          required
+        >
+        <div id="auth-error" class="auth-error" hidden></div>
+        <button type="submit">Unlock positions</button>
+      </form>
+    </div>
+
     <main class="app-shell">
       <section class="map-region" aria-label="Position map">
         <div id="map"></div>

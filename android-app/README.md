@@ -32,6 +32,20 @@ The server address is configured in:
 app/src/main/java/it/pierami/cattracker/AppConfig.java
 ```
 
+Reading tracker positions also requires the server's separate reader token.
+Copy the local example before building:
+
+```bash
+cp \
+  app/src/main/java/it/pierami/cattracker/AppSecrets.java.example \
+  app/src/main/java/it/pierami/cattracker/AppSecrets.java
+```
+
+Then set `READER_API_TOKEN` in the generated `AppSecrets.java` to the same value
+as `READER_API_TOKEN` in `server/.env`. The generated Java file is ignored by
+Git and must never be committed. The write token used by tracker firmware is a
+different credential and is not included in the Android app.
+
 The Mac and phone must be connected to the same local network. The server
 container must be running, and the Mac must remain awake.
 

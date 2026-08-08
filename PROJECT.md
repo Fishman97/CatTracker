@@ -35,18 +35,18 @@ inexpensive, repairable hardware and locally owned data.
 
 ### Architecture
 
-Each tracker reads NMEA data over UART and posts authenticated JSON locations
-to the server over 2.4 GHz Wi-Fi. The server stores append-only location records
-in SQLite and returns one latest record per tracker. The web dashboard and
-Android app discover tracker identifiers from that endpoint instead of using a
-fixed device list.
+Each tracker reads NMEA data over UART and posts JSON locations using a
+write-only API token over 2.4 GHz Wi-Fi. The server stores append-only location
+records in SQLite and returns one latest record per tracker only to clients
+using a separate read token. The web dashboard and Android app discover tracker
+identifiers from that endpoint instead of using a fixed device list.
 
 ## Requirements
 
 ### Functional
 
-- Accept and persist authenticated tracker location updates.
-- Return the latest location for every distinct tracker identifier.
+- Accept and persist tracker location updates authenticated by a write token.
+- Return locations only to clients authenticated by a separate read token.
 - Dynamically add and remove tracker views based on the server response.
 - Continue Android monitoring in the background when enabled.
 - Alarm after 10 seconds without a new update or beyond a user-configured
@@ -57,6 +57,7 @@ fixed device list.
 - Operate on a local network without subscriptions or port forwarding.
 - Preserve SQLite data across container rebuilds.
 - Keep real Wi-Fi credentials, API tokens, and device-specific firmware untracked.
+- Prevent a compromised reader credential from authorizing false location writes.
 - Remain lightweight enough for XIAO ESP32C3 hardware and an ordinary local Mac.
 
 ## Constraints

@@ -152,6 +152,11 @@ public final class MainActivity extends Activity {
         public String getServerBaseUrl() {
             return AppConfig.SERVER_BASE_URL;
         }
+
+        @JavascriptInterface
+        public String getReaderApiToken() {
+            return AppSecrets.READER_API_TOKEN;
+        }
     }
 
     private void onMonitorSwitchChanged(CompoundButton button, boolean checked) {
