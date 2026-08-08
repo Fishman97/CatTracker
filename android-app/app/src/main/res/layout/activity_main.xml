@@ -131,12 +131,49 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <WebView
-        android:id="@+id/mapWebView"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="7dp"
-        android:layout_weight="1"
-        android:background="@color/line"
-        android:nestedScrollingEnabled="true" />
+        android:layout_weight="1">
+
+        <WebView
+            android:id="@+id/mapWebView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/line"
+            android:nestedScrollingEnabled="true" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="28dp"
+            android:background="@drawable/alarm_switch_chip"
+            android:elevation="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:id="@+id/alarmSoundIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_alarm_bell"
+                android:tint="@color/green" />
+
+            <Switch
+                android:id="@+id/alarmSoundSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:contentDescription="Enable alarm sound"
+                android:showText="false"
+                android:thumbTint="@color/paper"
+                android:trackTint="@color/alarm_switch_track" />
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

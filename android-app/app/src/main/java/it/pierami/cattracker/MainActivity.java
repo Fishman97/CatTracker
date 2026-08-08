@@ -16,6 +16,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.CompoundButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -41,6 +42,8 @@ public final class MainActivity extends Activity {
             .withZone(ZoneId.systemDefault());
 
     private Switch monitorSwitch;
+    private Switch alarmSoundSwitch;
+    private ImageView alarmSoundIcon;
     private TextView monitorLabel;
     private TextView serverStatus;
     private TextView alarmBanner;
@@ -93,6 +96,9 @@ public final class MainActivity extends Activity {
         configureMap();
 
         monitorSwitch.setOnCheckedChangeListener(this::onMonitorSwitchChanged);
+        alarmSoundSwitch.setChecked(AppPreferences.isAlarmSoundEnabled(this));
+        updateAlarmSoundIcon(alarmSoundSwitch.isChecked());
+        alarmSoundSwitch.setOnCheckedChangeListener(this::onAlarmSoundSwitchChanged);
         renderSnapshot(MonitoringRepository.getCurrent());
     }
 
@@ -100,6 +106,8 @@ public final class MainActivity extends Activity {
         rootScroll = findViewById(R.id.rootScroll);
         headerContainer = findViewById(R.id.headerContainer);
         monitorSwitch = findViewById(R.id.monitorSwitch);
+        alarmSoundSwitch = findViewById(R.id.alarmSoundSwitch);
+        alarmSoundIcon = findViewById(R.id.alarmSoundIcon);
         monitorLabel = findViewById(R.id.monitorLabel);
         serverStatus = findViewById(R.id.serverStatus);
         alarmBanner = findViewById(R.id.alarmBanner);
@@ -176,6 +184,21 @@ public final class MainActivity extends Activity {
         } else {
             stopMonitoring();
         }
+    }
+
+    private void onAlarmSoundSwitchChanged(CompoundButton button, boolean checked) {
+        AppPreferences.setAlarmSoundEnabled(this, checked);
+        updateAlarmSoundIcon(checked);
+
+        if (MonitoringRepository.getCurrent().monitoring) {
+            Intent intent = new Intent(this, MonitoringService.class);
+            intent.setAction(MonitoringService.ACTION_ALARM_PREFERENCE_CHANGED);
+            startService(intent);
+        }
+    }
+
+    private void updateAlarmSoundIcon(boolean enabled) {
+        alarmSoundIcon.setColorFilter(getColor(enabled ? R.color.green : R.color.muted));
     }
 
     private void beginMonitoringWithPermissions() {

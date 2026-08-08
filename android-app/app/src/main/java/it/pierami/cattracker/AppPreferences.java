@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 public final class AppPreferences {
     private static final String PREFERENCES_NAME = "cat_tracker_settings";
     private static final String KEY_MAX_DISTANCE_METERS = "max_distance_meters";
+    private static final String KEY_ALARM_SOUND_ENABLED = "alarm_sound_enabled";
 
     private AppPreferences() {
     }
@@ -26,6 +27,17 @@ public final class AppPreferences {
         preferences(context)
             .edit()
             .putFloat(KEY_MAX_DISTANCE_METERS, distanceMeters)
+            .apply();
+    }
+
+    public static boolean isAlarmSoundEnabled(Context context) {
+        return preferences(context).getBoolean(KEY_ALARM_SOUND_ENABLED, true);
+    }
+
+    public static void setAlarmSoundEnabled(Context context, boolean enabled) {
+        preferences(context)
+            .edit()
+            .putBoolean(KEY_ALARM_SOUND_ENABLED, enabled)
             .apply();
     }
 

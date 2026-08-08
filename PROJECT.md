@@ -57,6 +57,8 @@ device list or client-side color mapping.
   distance from the phone, defaulting to 20 metres.
 - Route Android alarm beeps through the media stream so the phone's media
   volume controls them.
+- Allow audible alarm playback to be toggled independently while preserving
+  monitoring and visual warnings.
 - Focus the Android map automatically only on initial location acquisition and
   preserve subsequent user-controlled zoom and pan.
 - Show distinct, labeled map radii for phone GPS accuracy and the configured

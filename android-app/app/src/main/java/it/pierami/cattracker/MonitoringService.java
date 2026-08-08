@@ -30,6 +30,8 @@ import java.util.concurrent.TimeUnit;
 public final class MonitoringService extends Service implements LocationListener {
     public static final String ACTION_START = "it.pierami.cattracker.START_MONITORING";
     public static final String ACTION_STOP = "it.pierami.cattracker.STOP_MONITORING";
+    public static final String ACTION_ALARM_PREFERENCE_CHANGED =
+        "it.pierami.cattracker.ALARM_PREFERENCE_CHANGED";
 
     private static final String CHANNEL_ID = "cat_tracker_monitoring";
     private static final int NOTIFICATION_ID = 42;
@@ -63,6 +65,15 @@ public final class MonitoringService extends Service implements LocationListener
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
             stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_ALARM_PREFERENCE_CHANGED.equals(action)) {
+            if (started) {
+                evaluateState();
+                return START_STICKY;
+            }
+            stopSelf(startId);
             return START_NOT_STICKY;
         }
 
@@ -217,7 +228,9 @@ public final class MonitoringService extends Service implements LocationListener
             );
         }
 
-        alarmController.setActive(!reasons.isEmpty());
+        alarmController.setActive(
+            AppPreferences.isAlarmSoundEnabled(this) && !reasons.isEmpty()
+        );
         MonitoringRepository.publish(snapshot);
 
         String notificationText = reasons.isEmpty()
