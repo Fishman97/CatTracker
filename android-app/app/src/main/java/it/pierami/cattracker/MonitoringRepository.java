@@ -5,7 +5,9 @@ import android.os.Looper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class MonitoringRepository {
@@ -106,6 +108,64 @@ public final class MonitoringRepository {
                 listener.onSnapshot(snapshot);
             }
         });
+    }
+
+    public static void publishDiscoveredTrackers(List<TrackerData> discoveredTrackers) {
+        Snapshot previous = current;
+        if (previous.monitoring) {
+            return;
+        }
+
+        long nowEpochMs = System.currentTimeMillis();
+        List<TrackerStatus> statuses = new ArrayList<>();
+        for (TrackerData tracker : discoveredTrackers) {
+            if (tracker.trackerId == null || tracker.trackerId.trim().isEmpty()) {
+                continue;
+            }
+
+            long updateAgeMs = tracker.receivedAt == null
+                ? 0L
+                : Math.max(0L, nowEpochMs - tracker.receivedAt.toEpochMilli());
+            statuses.add(new TrackerStatus(
+                tracker.trackerId.trim(),
+                tracker,
+                null,
+                updateAgeMs > AppConfig.STALE_AFTER_MS,
+                updateAgeMs
+            ));
+        }
+        statuses.sort(Comparator.comparing(
+            status -> status.name.toLowerCase(Locale.ROOT)
+        ));
+
+        publish(new Snapshot(
+            false,
+            true,
+            "Server connected",
+            previous.phoneLatitude,
+            previous.phoneLongitude,
+            previous.phoneAccuracyMeters,
+            statuses,
+            Collections.emptyList()
+        ));
+    }
+
+    public static void publishDiscoveryFailure() {
+        Snapshot previous = current;
+        if (previous.monitoring) {
+            return;
+        }
+
+        publish(new Snapshot(
+            false,
+            false,
+            "Server unreachable",
+            previous.phoneLatitude,
+            previous.phoneLongitude,
+            previous.phoneAccuracyMeters,
+            previous.trackers,
+            Collections.emptyList()
+        ));
     }
 
     public static void markStopped() {

@@ -27,6 +27,9 @@ import java.util.Map;
 import java.util.Set;
 import java.time.format.DateTimeFormatter;
 import java.time.ZoneId;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public final class MainActivity extends Activity {
     private static final int PERMISSION_REQUEST_CODE = 100;
@@ -49,6 +52,8 @@ public final class MainActivity extends Activity {
     private boolean pendingMonitoringStart;
     private boolean mapReady;
     private final Map<String, TrackerCardViews> trackerCards = new HashMap<>();
+    private final TrackerApiClient trackerApiClient = new TrackerApiClient();
+    private ScheduledExecutorService trackerDiscoveryExecutor;
 
     private static final class TrackerCardViews {
         final View root;
@@ -381,15 +386,53 @@ public final class MainActivity extends Activity {
         updatingSwitch = false;
     }
 
+    private void startTrackerDiscovery() {
+        if (trackerDiscoveryExecutor != null) {
+            return;
+        }
+
+        trackerDiscoveryExecutor = Executors.newSingleThreadScheduledExecutor();
+        trackerDiscoveryExecutor.scheduleWithFixedDelay(
+            this::discoverTrackersWhenMonitoringIsOff,
+            0L,
+            AppConfig.POLL_INTERVAL_MS,
+            TimeUnit.MILLISECONDS
+        );
+    }
+
+    private void discoverTrackersWhenMonitoringIsOff() {
+        if (MonitoringRepository.getCurrent().monitoring) {
+            return;
+        }
+
+        try {
+            MonitoringRepository.publishDiscoveredTrackers(
+                trackerApiClient.fetchTrackers()
+            );
+        } catch (Exception ignored) {
+            MonitoringRepository.publishDiscoveryFailure();
+        }
+    }
+
+    private void stopTrackerDiscovery() {
+        if (trackerDiscoveryExecutor == null) {
+            return;
+        }
+        trackerDiscoveryExecutor.shutdownNow();
+        trackerDiscoveryExecutor = null;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         MonitoringRepository.addListener(repositoryListener);
+        startTrackerDiscovery();
         mapWebView.onResume();
     }
 
     @Override
     protected void onPause() {
+        stopTrackerDiscovery();
         MonitoringRepository.removeListener(repositoryListener);
         mapWebView.onPause();
         super.onPause();

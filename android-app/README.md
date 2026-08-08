@@ -6,6 +6,8 @@ Wi-Fi network as the server.
 ## Features
 
 - Creates a card automatically for every `trackerId` returned by the server.
+- Refreshes the visible tracker list while the app is open, even when active
+  monitoring is switched off.
 - Shows tracker and phone locations on a map.
 - Starts and stops monitoring with a switch.
 - Uses a foreground service, so monitoring continues in the background and

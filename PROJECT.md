@@ -1,0 +1,65 @@
+# CatTracker
+
+## Overview
+
+CatTracker is a self-hosted local GPS monitoring system for two or more wearable
+cat trackers. ESP32-C3 devices publish GNSS positions over Wi-Fi to a local
+server, which exposes the latest data to a browser dashboard and Android app.
+
+## Problem
+
+Commercial pet trackers require subscriptions or cellular service. This project
+provides short-range tracking around a Wi-Fi-covered rural property using
+inexpensive, repairable hardware and locally owned data.
+
+## Goals
+
+- Track any number of uniquely identified devices without hard-coded cat lists.
+- Display current positions, reception time, GPS quality, and distance from the phone.
+- Alert when a tracker stops updating or moves beyond the configured distance.
+- Keep tracker credentials and location history out of version control.
+
+## Non-Goals
+
+- Cellular or LoRa connectivity.
+- Internet-facing production hosting or fleet-scale device management.
+- Guaranteed animal recovery or safety-critical location accuracy.
+
+## Technical Design
+
+### Technology Stack
+
+- Arduino firmware for Seeed Studio XIAO ESP32C3 and Grove Air530Z GNSS.
+- FastAPI and SQLite server packaged with Docker Compose.
+- Native Android application in Java with a Leaflet/OpenStreetMap WebView.
+
+### Architecture
+
+Each tracker reads NMEA data over UART and posts authenticated JSON locations
+to the server over 2.4 GHz Wi-Fi. The server stores append-only location records
+in SQLite and returns one latest record per tracker. The web dashboard and
+Android app discover tracker identifiers from that endpoint instead of using a
+fixed device list.
+
+## Requirements
+
+### Functional
+
+- Accept and persist authenticated tracker location updates.
+- Return the latest location for every distinct tracker identifier.
+- Dynamically add and remove tracker views based on the server response.
+- Continue Android monitoring in the background when enabled.
+- Alarm after 10 seconds without a new update or beyond 20 metres from the phone.
+
+### Non-Functional
+
+- Operate on a local network without subscriptions or port forwarding.
+- Preserve SQLite data across container rebuilds.
+- Keep real Wi-Fi credentials, API tokens, and device-specific firmware untracked.
+- Remain lightweight enough for XIAO ESP32C3 hardware and an ordinary local Mac.
+
+## Constraints
+
+- Trackers, phone, and server must be reachable through the same local network.
+- GNSS and distance accuracy depend on antenna placement and reception conditions.
+- The local server requires Docker and must remain running and awake while tracking.
