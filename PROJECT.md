@@ -51,6 +51,8 @@ device list or client-side color mapping.
 - Accept and persist tracker location updates authenticated by a write token.
 - Return locations only to clients authenticated by a separate read token.
 - Dynamically add and remove tracker views based on the server response.
+- Allow Android users to dismiss a tracker from live monitoring until the
+  server reports a newer record, without deleting its stored history.
 - Validate, persist, and return each tracker's firmware-defined display color.
 - Start Android monitoring automatically when the app opens and continue it in
   the background.

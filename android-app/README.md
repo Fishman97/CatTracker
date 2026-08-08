@@ -6,6 +6,8 @@ Wi-Fi network as the server.
 ## Features
 
 - Creates a card automatically for every `trackerId` returned by the server.
+- Allows a tracker card to be long-pressed and hidden from live monitoring and
+  alarms until that tracker sends a newer position.
 - Refreshes the visible tracker list while the app is open, even when active
   monitoring is switched off.
 - Shows tracker and phone locations on a map without permanent text labels.

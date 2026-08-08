@@ -3,11 +3,14 @@ package it.pierami.cattracker;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.Locale;
+
 public final class AppPreferences {
     private static final String PREFERENCES_NAME = "cat_tracker_settings";
     private static final String KEY_MAX_DISTANCE_METERS = "max_distance_meters";
     private static final String KEY_STALE_ALARM_SECONDS = "stale_alarm_seconds";
     private static final String KEY_ALARM_SOUND_ENABLED = "alarm_sound_enabled";
+    private static final String KEY_DISMISSED_TRACKER_PREFIX = "dismissed_tracker_record_";
 
     private AppPreferences() {
     }
@@ -63,6 +66,51 @@ public final class AppPreferences {
             .edit()
             .putBoolean(KEY_ALARM_SOUND_ENABLED, enabled)
             .apply();
+    }
+
+    public static void dismissTrackerUntilNewRecord(
+        Context context,
+        String trackerId,
+        long currentRecordId
+    ) {
+        String preferenceKey = dismissedTrackerKey(trackerId);
+        if (preferenceKey == null) {
+            return;
+        }
+        preferences(context)
+            .edit()
+            .putLong(preferenceKey, currentRecordId)
+            .apply();
+    }
+
+    public static boolean isTrackerVisible(
+        Context context,
+        String trackerId,
+        long currentRecordId
+    ) {
+        String preferenceKey = dismissedTrackerKey(trackerId);
+        if (preferenceKey == null) {
+            return true;
+        }
+
+        SharedPreferences preferences = preferences(context);
+        if (!preferences.contains(preferenceKey)) {
+            return true;
+        }
+        if (preferences.getLong(preferenceKey, Long.MIN_VALUE) == currentRecordId) {
+            return false;
+        }
+
+        preferences.edit().remove(preferenceKey).apply();
+        return true;
+    }
+
+    private static String dismissedTrackerKey(String trackerId) {
+        if (trackerId == null || trackerId.trim().isEmpty()) {
+            return null;
+        }
+        return KEY_DISMISSED_TRACKER_PREFIX
+            + trackerId.trim().toLowerCase(Locale.ROOT);
     }
 
     private static SharedPreferences preferences(Context context) {

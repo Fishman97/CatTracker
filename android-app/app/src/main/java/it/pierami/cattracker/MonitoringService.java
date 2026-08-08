@@ -32,6 +32,8 @@ public final class MonitoringService extends Service implements LocationListener
     public static final String ACTION_STOP = "it.pierami.cattracker.STOP_MONITORING";
     public static final String ACTION_ALARM_PREFERENCE_CHANGED =
         "it.pierami.cattracker.ALARM_PREFERENCE_CHANGED";
+    public static final String ACTION_TRACKER_VISIBILITY_CHANGED =
+        "it.pierami.cattracker.TRACKER_VISIBILITY_CHANGED";
 
     private static final String CHANNEL_ID = "cat_tracker_monitoring";
     private static final int NOTIFICATION_ID = 42;
@@ -69,6 +71,15 @@ public final class MonitoringService extends Service implements LocationListener
         }
 
         if (ACTION_ALARM_PREFERENCE_CHANGED.equals(action)) {
+            if (started) {
+                evaluateState();
+                return START_STICKY;
+            }
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_TRACKER_VISIBILITY_CHANGED.equals(action)) {
             if (started) {
                 evaluateState();
                 return START_STICKY;
@@ -195,6 +206,14 @@ public final class MonitoringService extends Service implements LocationListener
             long now = SystemClock.elapsedRealtime();
             List<MonitoringRepository.TrackerStatus> trackerStatuses = new ArrayList<>();
             for (String trackerKey : latestTrackers.keySet()) {
+                TrackerData tracker = latestTrackers.get(trackerKey);
+                if (tracker != null && !AppPreferences.isTrackerVisible(
+                    this,
+                    tracker.trackerId,
+                    tracker.id
+                )) {
+                    continue;
+                }
                 MonitoringRepository.TrackerStatus status = createTrackerStatus(
                     trackerKey,
                     now

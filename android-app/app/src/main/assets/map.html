@@ -247,7 +247,9 @@
           positionsByTracker.set(position.trackerId, entries);
         });
         for (const [trackerId, entries] of positionsByTracker.entries()) {
-          const color = trackerColor(entries[entries.length - 1].color);
+          const latest = entries[entries.length - 1];
+          if (!CatTrackerConfig.isTrackerVisible(trackerId, latest.id)) continue;
+          const color = trackerColor(latest.color);
           replaceLiveTrail(trackerId, color, entries);
         }
       } catch (_) {
@@ -342,7 +344,10 @@
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const trackers = await response.json();
+        const receivedTrackers = await response.json();
+        const trackers = receivedTrackers.filter((tracker) =>
+          CatTrackerConfig.isTrackerVisible(tracker.trackerId, tracker.id)
+        );
 
         trackers.forEach(updateTracker);
         const activeNames = new Set(trackers.map((tracker) => tracker.trackerId));
@@ -352,10 +357,18 @@
             layers.delete(name);
           }
         }
+        for (const [name, trail] of trails.entries()) {
+          if (!activeNames.has(name)) {
+            map.removeLayer(trail.line);
+            trails.delete(name);
+          }
+        }
 
         if (trackers.length === 0) {
           message.className = 'message';
-          message.textContent = 'Server connected. Waiting for tracker positions.';
+          message.textContent = receivedTrackers.length === 0
+            ? 'Server connected. Waiting for tracker positions.'
+            : 'Trackers hidden until their next position.';
           message.hidden = false;
         } else {
           message.hidden = true;

@@ -2,6 +2,7 @@ package it.pierami.cattracker;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.GeomagneticField;
@@ -322,7 +323,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         ), null);
     }
 
-    private static final class MapConfigBridge {
+    private final class MapConfigBridge {
         @JavascriptInterface
         public String getServerBaseUrl() {
             return AppConfig.SERVER_BASE_URL;
@@ -331,6 +332,15 @@ public final class MainActivity extends Activity implements SensorEventListener 
         @JavascriptInterface
         public String getReaderApiToken() {
             return AppSecrets.READER_API_TOKEN;
+        }
+
+        @JavascriptInterface
+        public boolean isTrackerVisible(String trackerId, long recordId) {
+            return AppPreferences.isTrackerVisible(
+                MainActivity.this,
+                trackerId,
+                recordId
+            );
         }
     }
 
@@ -460,10 +470,16 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     private void renderTrackerCards(MonitoringRepository.Snapshot snapshot) {
         List<MonitoringRepository.TrackerStatus> statuses = snapshot.trackers;
-        trackerEmptyState.setVisibility(statuses.isEmpty() ? View.VISIBLE : View.GONE);
 
         Set<String> activeNames = new HashSet<>();
         for (MonitoringRepository.TrackerStatus status : statuses) {
+            if (status.data != null && !AppPreferences.isTrackerVisible(
+                this,
+                status.name,
+                status.data.id
+            )) {
+                continue;
+            }
             activeNames.add(status.name);
             TrackerCardViews views = trackerCards.get(status.name);
             if (views == null) {
@@ -481,9 +497,22 @@ public final class MainActivity extends Activity implements SensorEventListener 
                     root.findViewById(R.id.trackerAlarmIndicator)
                 );
                 views.name.setText(status.name);
+                views.root.setOnLongClickListener(view -> {
+                    Object tag = view.getTag();
+                    if (tag instanceof MonitoringRepository.TrackerStatus) {
+                        confirmTrackerDismissal(
+                            (MonitoringRepository.TrackerStatus) tag
+                        );
+                    }
+                    return true;
+                });
                 trackerCards.put(status.name, views);
                 trackersContainer.addView(root);
             }
+            views.root.setTag(status);
+            views.root.setContentDescription(
+                status.name + ". Long press to hide until its next update."
+            );
             applyTrackerColor(
                 views.colorIndicator,
                 status.data == null ? "#1E7457" : status.data.color
@@ -500,6 +529,50 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 trackersContainer.removeView(removed.root);
             }
         }
+        trackerEmptyState.setVisibility(
+            activeNames.isEmpty() ? View.VISIBLE : View.GONE
+        );
+    }
+
+    private void confirmTrackerDismissal(MonitoringRepository.TrackerStatus status) {
+        if (status.data == null) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+            .setTitle("Hide " + status.name + "?")
+            .setMessage(
+                "The tracker will disappear from live monitoring and alarms. "
+                    + "It will return automatically when it sends a new position."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Hide", (dialog, which) -> dismissTracker(status))
+            .show();
+    }
+
+    private void dismissTracker(MonitoringRepository.TrackerStatus status) {
+        AppPreferences.dismissTrackerUntilNewRecord(
+            this,
+            status.name,
+            status.data.id
+        );
+
+        renderSnapshot(MonitoringRepository.getCurrent());
+        if (mapReady) {
+            mapWebView.evaluateJavascript(
+                "window.refreshTrackers && window.refreshTrackers();",
+                null
+            );
+        }
+
+        Intent intent = new Intent(this, MonitoringService.class);
+        intent.setAction(MonitoringService.ACTION_TRACKER_VISIBILITY_CHANGED);
+        startService(intent);
+        Toast.makeText(
+            this,
+            status.name + " hidden until its next position.",
+            Toast.LENGTH_SHORT
+        ).show();
     }
 
     private boolean isTrackerAlarmActive(
@@ -615,8 +688,18 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
 
         try {
+            List<TrackerData> visibleTrackers = new ArrayList<>();
+            for (TrackerData tracker : trackerApiClient.fetchTrackers()) {
+                if (AppPreferences.isTrackerVisible(
+                    this,
+                    tracker.trackerId,
+                    tracker.id
+                )) {
+                    visibleTrackers.add(tracker);
+                }
+            }
             MonitoringRepository.publishDiscoveredTrackers(
-                trackerApiClient.fetchTrackers(),
+                visibleTrackers,
                 AppPreferences.getStaleAlarmMilliseconds(this)
             );
         } catch (Exception ignored) {
