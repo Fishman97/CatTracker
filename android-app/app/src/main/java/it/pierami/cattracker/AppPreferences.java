@@ -10,6 +10,7 @@ public final class AppPreferences {
     private static final String KEY_MAX_DISTANCE_METERS = "max_distance_meters";
     private static final String KEY_STALE_ALARM_SECONDS = "stale_alarm_seconds";
     private static final String KEY_ALARM_SOUND_ENABLED = "alarm_sound_enabled";
+    private static final String KEY_LIVE_TRAIL_RESET_AT_MS = "live_trail_reset_at_ms";
     private static final String KEY_DISMISSED_TRACKER_PREFIX = "dismissed_tracker_record_";
 
     private AppPreferences() {
@@ -65,6 +66,17 @@ public final class AppPreferences {
         preferences(context)
             .edit()
             .putBoolean(KEY_ALARM_SOUND_ENABLED, enabled)
+            .apply();
+    }
+
+    public static long getLiveTrailResetAtMs(Context context) {
+        return preferences(context).getLong(KEY_LIVE_TRAIL_RESET_AT_MS, 0L);
+    }
+
+    public static void resetLiveTrails(Context context) {
+        preferences(context)
+            .edit()
+            .putLong(KEY_LIVE_TRAIL_RESET_AT_MS, System.currentTimeMillis())
             .apply();
     }
 

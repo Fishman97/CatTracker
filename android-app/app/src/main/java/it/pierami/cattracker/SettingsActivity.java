@@ -1,6 +1,7 @@
 package it.pierami.cattracker;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -26,6 +27,7 @@ public final class SettingsActivity extends Activity {
         maxDistanceInput = findViewById(R.id.maxDistanceInput);
         staleAlarmSecondsInput = findViewById(R.id.staleAlarmSecondsInput);
         Button saveButton = findViewById(R.id.saveSettingsButton);
+        Button resetLiveTrailsButton = findViewById(R.id.resetLiveTrailsButton);
         TextView phoneAccuracyDescription = findViewById(
             R.id.phoneAccuracyDescription
         );
@@ -33,6 +35,7 @@ public final class SettingsActivity extends Activity {
         applySystemBarInsets();
         findViewById(R.id.settingsBackButton).setOnClickListener(view -> finish());
         saveButton.setOnClickListener(view -> saveSettings());
+        resetLiveTrailsButton.setOnClickListener(view -> confirmLiveTrailReset());
 
         maxDistanceInput.setText(formatDistance(
             AppPreferences.getMaxDistanceMeters(this)
@@ -115,6 +118,25 @@ public final class SettingsActivity extends Activity {
         AppPreferences.setStaleAlarmSeconds(this, staleAlarmSeconds);
         Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
         finish();
+    }
+
+    private void confirmLiveTrailReset() {
+        new AlertDialog.Builder(this)
+            .setTitle("Start a new live trail?")
+            .setMessage(
+                "The trails on the main map will restart from the next positions. "
+                    + "Saved daily route history will not be deleted."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Reset trail", (dialog, which) -> {
+                AppPreferences.resetLiveTrails(this);
+                Toast.makeText(
+                    this,
+                    "Live trails reset",
+                    Toast.LENGTH_SHORT
+                ).show();
+            })
+            .show();
     }
 
     private static String formatDistance(float distanceMeters) {

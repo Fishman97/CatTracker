@@ -16,6 +16,8 @@ Wi-Fi network as the server.
 - Uses the firmware-defined tracker color for both its card legend and map
   marker.
 - Draws a thin recent trail behind each tracker on the live map.
+- Allows live-map trails to be reset between outings without deleting the
+  complete daily route history stored by the server.
 - Provides a daily route-history screen with calendar, previous-day, and
   next-day navigation.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.

@@ -77,6 +77,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private float filteredHeadingCos;
     private float phoneDeclinationDegrees;
     private Float phoneHeadingDegrees;
+    private long appliedLiveTrailResetAtMs;
     private final Map<String, TrackerCardViews> trackerCards = new HashMap<>();
     private final TrackerApiClient trackerApiClient = new TrackerApiClient();
     private ScheduledExecutorService trackerDiscoveryExecutor;
@@ -203,6 +204,8 @@ public final class MainActivity extends Activity implements SensorEventListener 
             @Override
             public void onPageFinished(WebView view, String url) {
                 mapReady = true;
+                appliedLiveTrailResetAtMs =
+                    AppPreferences.getLiveTrailResetAtMs(MainActivity.this);
                 applyMapNavigationInset();
                 focusPhoneOnMap(MonitoringRepository.getCurrent());
                 sendPhoneHeadingToMap();
@@ -352,6 +355,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 trackerId,
                 recordId
             );
+        }
+
+        @JavascriptInterface
+        public long getLiveTrailResetAtMs() {
+            return AppPreferences.getLiveTrailResetAtMs(MainActivity.this);
         }
     }
 
@@ -777,10 +785,29 @@ public final class MainActivity extends Activity implements SensorEventListener 
     @Override
     protected void onResume() {
         super.onResume();
+        mapWebView.onResume();
+        applyLiveTrailResetIfChanged();
         MonitoringRepository.addListener(repositoryListener);
         startTrackerDiscovery();
         startHeadingUpdates();
-        mapWebView.onResume();
+    }
+
+    private void applyLiveTrailResetIfChanged() {
+        if (!mapReady) {
+            return;
+        }
+
+        long currentResetAtMs = AppPreferences.getLiveTrailResetAtMs(this);
+        if (currentResetAtMs == appliedLiveTrailResetAtMs) {
+            return;
+        }
+
+        appliedLiveTrailResetAtMs = currentResetAtMs;
+        mapWebView.evaluateJavascript(String.format(
+            Locale.US,
+            "window.resetLiveTrails && window.resetLiveTrails(%d);",
+            currentResetAtMs
+        ), null);
     }
 
     @Override

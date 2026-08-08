@@ -69,6 +69,8 @@ device list or client-side color mapping.
   maximum tracker distance.
 - Draw thin firmware-colored live trails and provide an Android daily history
   view that displays every tracker route for a selected local date.
+- Allow Android users to reset the live-map trails between outings without
+  deleting the server's stored route history.
 
 ### Non-Functional
 

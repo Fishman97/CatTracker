@@ -106,6 +106,8 @@
     const layers = new Map();
     const trails = new Map();
     const maxLiveTrailPoints = 600;
+    let liveTrailResetAtMs = Number(CatTrackerConfig.getLiveTrailResetAtMs()) || 0;
+    let trailLoadGeneration = 0;
     let initialFitDone = false;
     let initialPhoneFocusDone = false;
     let phoneMarker = null;
@@ -188,6 +190,10 @@
     }
 
     function appendLiveTrail(tracker) {
+      const receivedAtMs = Date.parse(tracker.receivedAt);
+      if (Number.isFinite(receivedAtMs) && receivedAtMs < liveTrailResetAtMs) {
+        return;
+      }
       const trail = ensureTrail(tracker.trackerId, trackerColor(tracker.color));
       if (trail.lastId === tracker.id) return;
 
@@ -221,9 +227,11 @@
     }
 
     async function loadTodayTrails() {
-      const from = new Date();
-      from.setHours(0, 0, 0, 0);
-      const to = new Date(from);
+      const generation = ++trailLoadGeneration;
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const from = new Date(Math.max(todayStart.getTime(), liveTrailResetAtMs));
+      const to = new Date(todayStart);
       to.setDate(to.getDate() + 1);
       const url = new URL(`${serverBaseUrl}/api/locations/history`);
       url.searchParams.set('from', from.toISOString());
@@ -240,6 +248,7 @@
         if (!response.ok) return;
 
         const positions = await response.json();
+        if (generation !== trailLoadGeneration) return;
         const positionsByTracker = new Map();
         positions.forEach((position) => {
           const entries = positionsByTracker.get(position.trackerId) || [];
@@ -256,6 +265,20 @@
         // Current positions remain available if the optional trail request fails.
       }
     }
+
+    function clearLiveTrailLayers() {
+      for (const trail of trails.values()) {
+        map.removeLayer(trail.line);
+      }
+      trails.clear();
+    }
+
+    window.resetLiveTrails = function(resetAtMs) {
+      liveTrailResetAtMs = Number(resetAtMs) || Date.now();
+      clearLiveTrailLayers();
+      loadTodayTrails();
+      refreshTrackers();
+    };
 
     function applyPhoneHeading() {
       if (!phoneMarker || phoneHeadingDegrees === null) return;
