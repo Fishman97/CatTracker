@@ -28,8 +28,8 @@
     .map-legend {
       position: absolute;
       z-index: 1000;
-      right: 9px;
-      bottom: 88px;
+      left: 9px;
+      bottom: 28px;
       padding: 7px 9px;
       border: 1px solid rgba(23, 35, 31, .14);
       border-radius: 9px;
@@ -43,8 +43,8 @@
     .map-legend[hidden] { display: none; }
     .legend-row { display: flex; align-items: center; gap: 7px; }
     .legend-line { width: 22px; border-top: 2px solid; }
-    .legend-line.accuracy { border-color: #17231f; border-top-style: dashed; }
-    .legend-line.limit { border-color: #1e7457; }
+    .legend-line.accuracy { border-color: #17231f; }
+    .legend-line.limit { border-color: #1e7457; border-top-style: dashed; }
   </style>
 </head>
 <body>
@@ -124,6 +124,7 @@
           radius: limitRadius,
           color: '#1e7457',
           weight: 2,
+          dashArray: '5 5',
           fillColor: '#1e7457',
           fillOpacity: .07,
           interactive: false
@@ -132,7 +133,6 @@
           radius: accuracyRadius,
           color: '#17231f',
           weight: 2,
-          dashArray: '5 5',
           fillColor: '#17231f',
           fillOpacity: .035,
           interactive: false
