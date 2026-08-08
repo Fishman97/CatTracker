@@ -20,6 +20,7 @@ class LocationInput(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     tracker_id: str = Field(alias="trackerId", min_length=1, max_length=64)
+    color: str = Field(default="#1E7457", pattern=r"^#[0-9A-Fa-f]{6}$")
     timestamp: datetime | None = None
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -80,6 +81,7 @@ def serialize_location(row: dict) -> dict:
     return {
         "id": row["id"],
         "trackerId": row["tracker_id"],
+        "color": row["color"],
         "timestamp": row["gps_timestamp"],
         "latitude": row["latitude"],
         "longitude": row["longitude"],
@@ -103,7 +105,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="CatTracker API",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -134,6 +136,7 @@ def create_location(location: LocationInput) -> dict:
             """
             INSERT INTO locations (
                 tracker_id,
+                color,
                 gps_timestamp,
                 latitude,
                 longitude,
@@ -145,10 +148,11 @@ def create_location(location: LocationInput) -> dict:
                 location_age_ms,
                 wifi_connected,
                 wifi_rssi
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 location.tracker_id,
+                location.color.upper(),
                 gps_timestamp,
                 location.latitude,
                 location.longitude,

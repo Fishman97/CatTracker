@@ -16,6 +16,8 @@ inexpensive, repairable hardware and locally owned data.
 
 - Track any number of uniquely identified devices without hard-coded cat lists.
 - Display current positions, reception time, GPS quality, and distance from the phone.
+- Use a firmware-defined color as the visual identity shared by each tracker
+  card and map marker.
 - Alert when a tracker stops updating or moves beyond the configured distance.
 - Keep tracker credentials and location history out of version control.
 
@@ -39,7 +41,8 @@ Each tracker reads NMEA data over UART and posts JSON locations using a
 write-only API token over 2.4 GHz Wi-Fi. The server stores append-only location
 records in SQLite and returns one latest record per tracker only to clients
 using a separate read token. The web dashboard and Android app discover tracker
-identifiers from that endpoint instead of using a fixed device list.
+identifiers and display colors from that endpoint instead of using a fixed
+device list or client-side color mapping.
 
 ## Requirements
 
@@ -48,6 +51,7 @@ identifiers from that endpoint instead of using a fixed device list.
 - Accept and persist tracker location updates authenticated by a write token.
 - Return locations only to clients authenticated by a separate read token.
 - Dynamically add and remove tracker views based on the server response.
+- Validate, persist, and return each tracker's firmware-defined display color.
 - Continue Android monitoring in the background when enabled.
 - Alarm after 10 seconds without a new update or beyond a user-configured
   distance from the phone, defaulting to 20 metres.

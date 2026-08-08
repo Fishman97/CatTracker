@@ -52,6 +52,7 @@ public final class TrackerApiClient {
         return new TrackerData(
             object.getLong("id"),
             object.getString("trackerId"),
+            object.optString("color", "#1E7457"),
             object.getDouble("latitude"),
             object.getDouble("longitude"),
             nullableDouble(object, "altitudeMeters"),

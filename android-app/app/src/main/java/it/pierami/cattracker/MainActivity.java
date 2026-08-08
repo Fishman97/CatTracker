@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -57,17 +59,20 @@ public final class MainActivity extends Activity {
 
     private static final class TrackerCardViews {
         final View root;
+        final View colorIndicator;
         final TextView name;
         final TextView state;
         final TextView coordinates;
 
         TrackerCardViews(
             View root,
+            View colorIndicator,
             TextView name,
             TextView state,
             TextView coordinates
         ) {
             this.root = root;
+            this.colorIndicator = colorIndicator;
             this.name = name;
             this.state = state;
             this.coordinates = coordinates;
@@ -309,6 +314,7 @@ public final class MainActivity extends Activity {
                 );
                 views = new TrackerCardViews(
                     root,
+                    root.findViewById(R.id.trackerColorIndicator),
                     root.findViewById(R.id.trackerName),
                     root.findViewById(R.id.trackerState),
                     root.findViewById(R.id.trackerCoordinates)
@@ -317,6 +323,10 @@ public final class MainActivity extends Activity {
                 trackerCards.put(status.name, views);
                 trackersContainer.addView(root);
             }
+            applyTrackerColor(
+                views.colorIndicator,
+                status.data == null ? "#1E7457" : status.data.color
+            );
             renderTracker(status, views.state, views.coordinates);
         }
 
@@ -326,6 +336,19 @@ public final class MainActivity extends Activity {
                 trackersContainer.removeView(removed.root);
             }
         }
+    }
+
+    private static void applyTrackerColor(View indicator, String colorValue) {
+        int color;
+        try {
+            color = Color.parseColor(colorValue);
+        } catch (IllegalArgumentException ignored) {
+            color = Color.parseColor("#1E7457");
+        }
+
+        GradientDrawable background =
+            (GradientDrawable) indicator.getBackground().mutate();
+        background.setColor(color);
     }
 
     private void renderTracker(

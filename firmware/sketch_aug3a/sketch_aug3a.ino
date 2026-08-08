@@ -17,6 +17,10 @@ constexpr unsigned long HTTP_TIMEOUT_MS = 4000;
 #define CAT_TRACKER_ID "tracker-1"
 #endif
 
+#ifndef CAT_TRACKER_COLOR
+#define CAT_TRACKER_COLOR "#1E7457"
+#endif
+
 #ifndef CAT_WIFI_SSID
 #error "Define CAT_WIFI_SSID in the tracker-specific sketch"
 #endif
@@ -34,6 +38,7 @@ constexpr unsigned long HTTP_TIMEOUT_MS = 4000;
 #endif
 
 constexpr char TRACKER_ID[] = CAT_TRACKER_ID;
+constexpr char TRACKER_COLOR[] = CAT_TRACKER_COLOR;
 constexpr char WIFI_SSID[] = CAT_WIFI_SSID;
 constexpr char WIFI_PASSWORD[] = CAT_WIFI_PASSWORD;
 constexpr char SERVER_URL[] = CAT_SERVER_URL;
@@ -108,10 +113,12 @@ String gpsTimestampJsonValue() {
 
 String buildPositionJson() {
   String payload;
-  payload.reserve(384);
+  payload.reserve(416);
 
   payload += F("{\"trackerId\":\"");
   payload += TRACKER_ID;
+  payload += F("\",\"color\":\"");
+  payload += TRACKER_COLOR;
   payload += F("\",\"timestamp\":");
   payload += gpsTimestampJsonValue();
 

@@ -39,6 +39,7 @@ def initialize_database() -> None:
             CREATE TABLE IF NOT EXISTS locations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 tracker_id TEXT NOT NULL,
+                color TEXT NOT NULL DEFAULT '#1E7457',
                 gps_timestamp TEXT,
                 latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),
                 longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180),
@@ -62,4 +63,15 @@ def initialize_database() -> None:
                 ON locations (received_at DESC);
             """
         )
+
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(locations)").fetchall()
+        }
+        if "color" not in columns:
+            connection.execute(
+                "ALTER TABLE locations "
+                "ADD COLUMN color TEXT NOT NULL DEFAULT '#1E7457'"
+            )
+
         connection.execute("PRAGMA optimize")

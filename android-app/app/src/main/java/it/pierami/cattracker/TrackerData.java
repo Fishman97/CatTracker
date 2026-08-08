@@ -5,6 +5,7 @@ import java.time.Instant;
 public final class TrackerData {
     public final long id;
     public final String trackerId;
+    public final String color;
     public final double latitude;
     public final double longitude;
     public final Double altitudeMeters;
@@ -17,6 +18,7 @@ public final class TrackerData {
     public TrackerData(
         long id,
         String trackerId,
+        String color,
         double latitude,
         double longitude,
         Double altitudeMeters,
@@ -28,6 +30,7 @@ public final class TrackerData {
     ) {
         this.id = id;
         this.trackerId = trackerId;
+        this.color = color;
         this.latitude = latitude;
         this.longitude = longitude;
         this.altitudeMeters = altitudeMeters;

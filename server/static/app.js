@@ -1,7 +1,7 @@
 const REFRESH_INTERVAL_MS = 3000;
 const STALE_AFTER_MS = 15000;
 const DEFAULT_CENTER = [42.5, 12.5];
-const TRACKER_COLORS = ["#1e7457", "#e1773d", "#496eb5", "#a0588f"];
+const DEFAULT_TRACKER_COLOR = "#1e7457";
 const READER_TOKEN_STORAGE_KEY = "catTrackerReaderToken";
 
 if (new URLSearchParams(window.location.search).get("embed") === "1") {
@@ -54,8 +54,10 @@ function hideAuthentication() {
   authOverlay.hidden = true;
 }
 
-function colorForTracker(index) {
-  return TRACKER_COLORS[index % TRACKER_COLORS.length];
+function trackerColor(value) {
+  return /^#[0-9a-f]{6}$/i.test(String(value || ""))
+    ? value
+    : DEFAULT_TRACKER_COLOR;
 }
 
 function formatValue(value, suffix = "", decimals = 0) {
@@ -162,7 +164,11 @@ function updateMapItem(tracker, color) {
     mapItems.set(tracker.trackerId, item);
   } else {
     item.marker.setLatLng(point);
-    item.accuracy.setLatLng(point).setRadius(accuracyMeters);
+    item.marker.setIcon(markerIcon(color));
+    item.accuracy
+      .setLatLng(point)
+      .setRadius(accuracyMeters)
+      .setStyle({ color, fillColor: color });
   }
 
   item.marker.bindPopup(popup);
@@ -190,8 +196,8 @@ function fitAllTrackers() {
   }
 }
 
-function createTrackerCard(tracker, index) {
-  const color = colorForTracker(index);
+function createTrackerCard(tracker) {
+  const color = trackerColor(tracker.color);
   const freshness = relativeTime(tracker.receivedAt);
   const arrivalTime = formatArrivalTime(tracker.receivedAt);
   const card = document.createElement("article");
@@ -260,10 +266,10 @@ function renderTrackers(trackers) {
   trackerList.replaceChildren();
   emptyState.hidden = trackers.length > 0;
 
-  trackers.forEach((tracker, index) => {
-    const color = colorForTracker(index);
+  trackers.forEach((tracker) => {
+    const color = trackerColor(tracker.color);
     updateMapItem(tracker, color);
-    trackerList.append(createTrackerCard(tracker, index));
+    trackerList.append(createTrackerCard(tracker));
   });
 
   removeMissingMapItems(trackers);

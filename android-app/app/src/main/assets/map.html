@@ -25,15 +25,6 @@
     }
     .message.error { color: #9f3129; }
     .message[hidden] { display: none; }
-    .cat-label {
-      padding: 4px 7px;
-      border: 0;
-      border-radius: 7px;
-      background: #f8f4ea;
-      color: #17231f;
-      box-shadow: 0 2px 8px rgba(23, 35, 31, .2);
-      font-weight: 700;
-    }
   </style>
 </head>
 <body>
@@ -58,27 +49,15 @@
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    function colorFor(name) {
-      const colors = ['#e1773d', '#1e7457', '#7b5fc7', '#cf4f78', '#2785a5', '#9a7428'];
-      const hash = [...String(name)].reduce(
-        (value, character) => ((value * 31) + character.codePointAt(0)) | 0,
-        0
-      );
-      return colors[Math.abs(hash) % colors.length];
-    }
-
-    function escapeHtml(value) {
-      return String(value)
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#039;');
+    function trackerColor(value) {
+      return /^#[0-9a-f]{6}$/i.test(String(value || ''))
+        ? value
+        : '#1e7457';
     }
 
     function updateTracker(tracker) {
       const point = [tracker.latitude, tracker.longitude];
-      const color = colorFor(tracker.trackerId);
+      const color = trackerColor(tracker.color);
       let layer = layers.get(tracker.trackerId);
       if (!layer) {
         layer = L.circleMarker(point, {
@@ -88,15 +67,10 @@
           fillColor: color,
           fillOpacity: 1
         }).addTo(map);
-        layer.bindTooltip(escapeHtml(tracker.trackerId), {
-          permanent: true,
-          direction: 'top',
-          className: 'cat-label',
-          offset: [0, -9]
-        });
         layers.set(tracker.trackerId, layer);
       } else {
         layer.setLatLng(point);
+        layer.setStyle({ fillColor: color });
       }
     }
 
@@ -107,19 +81,14 @@
           radius: 9,
           color: '#ffffff',
           weight: 3,
-          fillColor: '#3577d4',
+          fillColor: '#17231f',
           fillOpacity: 1
-        }).addTo(map).bindTooltip('You', {
-          permanent: true,
-          direction: 'top',
-          className: 'cat-label',
-          offset: [0, -8]
-        });
+        }).addTo(map);
         phoneAccuracyCircle = L.circle(point, {
           radius: Math.max(accuracyMeters, 1),
-          color: '#3577d4',
+          color: '#17231f',
           weight: 1,
-          fillColor: '#3577d4',
+          fillColor: '#17231f',
           fillOpacity: .09
         }).addTo(map);
       } else {

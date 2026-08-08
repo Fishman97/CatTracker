@@ -60,6 +60,9 @@ X-Reader-Token: replace-with-the-configured-reader-token
 
 The dashboard asks for this token and retains it only for the current browser
 session. The Android app includes its local reader token in each API request.
+Position payloads may include a six-digit hexadecimal `color`, such as
+`#2F80ED`. The server validates and stores it; older firmware without this
+field receives the default `#1E7457` color.
 
 Latest position:
 

@@ -95,9 +95,13 @@ programming and charging.
   returned by the server and warns about stale or distant positions.
 
 Real tracker configurations contain a Wi-Fi SSID, Wi-Fi password, server URL,
-and API token, so they are excluded from Git. To create one, copy
+API token, and firmware-defined display color, so they are excluded from Git.
+To create one, copy
 `firmware/TrackerExample/TrackerExample.ino`, give the folder and `.ino` file
 the same new name, and replace the example values.
+
+The display color travels with every position update. Both clients use it for
+the tracker's card legend and map marker instead of assigning colors locally.
 
 The server uses separate write and read tokens. Tracker firmware receives only
 the write token, while the Android app and browser dashboard receive only the
