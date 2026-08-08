@@ -13,9 +13,9 @@ Wi-Fi network as the server.
   marker.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
 - Focuses the phone once when the map opens, then preserves manual zoom and pan.
-- Shows a dashed phone GPS accuracy radius and a solid configured tracker-limit
+- Shows a solid phone GPS accuracy radius and a dashed configured tracker-limit
   radius with a compact map legend.
-- Starts and stops monitoring with a switch.
+- Starts monitoring automatically when the app opens.
 - Uses a foreground service, so monitoring continues in the background and
   while the screen is off.
 - Sounds an alarm when a tracker has not produced a new record for more than

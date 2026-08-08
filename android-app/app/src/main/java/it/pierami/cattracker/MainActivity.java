@@ -41,10 +41,8 @@ public final class MainActivity extends Activity {
         DateTimeFormatter.ofPattern("dd/MM HH:mm:ss", Locale.ENGLISH)
             .withZone(ZoneId.systemDefault());
 
-    private Switch monitorSwitch;
     private Switch alarmSoundSwitch;
     private ImageView alarmSoundIcon;
-    private TextView monitorLabel;
     private TextView serverStatus;
     private TextView alarmBanner;
     private TextView phoneGpsStatus;
@@ -54,7 +52,6 @@ public final class MainActivity extends Activity {
     private View rootScroll;
     private View headerContainer;
 
-    private boolean updatingSwitch;
     private boolean pendingMonitoringStart;
     private boolean mapReady;
     private final Map<String, TrackerCardViews> trackerCards = new HashMap<>();
@@ -95,20 +92,18 @@ public final class MainActivity extends Activity {
         applySystemBarInsets();
         configureMap();
 
-        monitorSwitch.setOnCheckedChangeListener(this::onMonitorSwitchChanged);
         alarmSoundSwitch.setChecked(AppPreferences.isAlarmSoundEnabled(this));
         updateAlarmSoundIcon(alarmSoundSwitch.isChecked());
         alarmSoundSwitch.setOnCheckedChangeListener(this::onAlarmSoundSwitchChanged);
         renderSnapshot(MonitoringRepository.getCurrent());
+        beginMonitoringWithPermissions();
     }
 
     private void bindViews() {
         rootScroll = findViewById(R.id.rootScroll);
         headerContainer = findViewById(R.id.headerContainer);
-        monitorSwitch = findViewById(R.id.monitorSwitch);
         alarmSoundSwitch = findViewById(R.id.alarmSoundSwitch);
         alarmSoundIcon = findViewById(R.id.alarmSoundIcon);
-        monitorLabel = findViewById(R.id.monitorLabel);
         serverStatus = findViewById(R.id.serverStatus);
         alarmBanner = findViewById(R.id.alarmBanner);
         phoneGpsStatus = findViewById(R.id.phoneGpsStatus);
@@ -174,18 +169,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void onMonitorSwitchChanged(CompoundButton button, boolean checked) {
-        if (updatingSwitch) {
-            return;
-        }
-
-        if (checked) {
-            beginMonitoringWithPermissions();
-        } else {
-            stopMonitoring();
-        }
-    }
-
     private void onAlarmSoundSwitchChanged(CompoundButton button, boolean checked) {
         AppPreferences.setAlarmSoundEnabled(this, checked);
         updateAlarmSoundIcon(checked);
@@ -230,15 +213,6 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, MonitoringService.class);
         intent.setAction(MonitoringService.ACTION_START);
         startForegroundService(intent);
-        monitorLabel.setText("ON");
-    }
-
-    private void stopMonitoring() {
-        pendingMonitoringStart = false;
-        Intent intent = new Intent(this, MonitoringService.class);
-        intent.setAction(MonitoringService.ACTION_STOP);
-        startService(intent);
-        monitorLabel.setText("OFF");
     }
 
     @Override
@@ -259,7 +233,6 @@ public final class MainActivity extends Activity {
         if (locationGranted) {
             startMonitoringService();
         } else {
-            setSwitchChecked(false);
             Toast.makeText(
                 this,
                 "The phone GPS is required to monitor tracker distance.",
@@ -269,9 +242,6 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSnapshot(MonitoringRepository.Snapshot snapshot) {
-        setSwitchChecked(snapshot.monitoring || pendingMonitoringStart);
-        monitorLabel.setText(snapshot.monitoring ? "ON" : "OFF");
-
         serverStatus.setText(snapshot.serverMessage);
         serverStatus.setTextColor(getColor(
             snapshot.serverConnected ? R.color.paper : R.color.orange
@@ -439,15 +409,6 @@ public final class MainActivity extends Activity {
         return data.receivedAt == null
             ? "Unknown time"
             : RECEIVED_AT_FORMATTER.format(data.receivedAt);
-    }
-
-    private void setSwitchChecked(boolean checked) {
-        if (monitorSwitch.isChecked() == checked) {
-            return;
-        }
-        updatingSwitch = true;
-        monitorSwitch.setChecked(checked);
-        updatingSwitch = false;
     }
 
     private void startTrackerDiscovery() {

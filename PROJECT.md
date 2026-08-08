@@ -52,7 +52,8 @@ device list or client-side color mapping.
 - Return locations only to clients authenticated by a separate read token.
 - Dynamically add and remove tracker views based on the server response.
 - Validate, persist, and return each tracker's firmware-defined display color.
-- Continue Android monitoring in the background when enabled.
+- Start Android monitoring automatically when the app opens and continue it in
+  the background.
 - Alarm after 10 seconds without a new update or beyond a user-configured
   distance from the phone, defaulting to 20 metres.
 - Route Android alarm beeps through the media stream so the phone's media

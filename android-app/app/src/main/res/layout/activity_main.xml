@@ -66,38 +66,11 @@
             android:id="@+id/settingsButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginEnd="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Open settings"
             android:padding="12dp"
             android:src="@android:drawable/ic_menu_preferences"
             android:tint="@android:color/white" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <Switch
-                android:id="@+id/monitorSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="Enable monitoring"
-                android:showText="false"
-                android:thumbTint="@color/paper"
-                android:trackTint="@color/green" />
-
-            <TextView
-                android:id="@+id/monitorLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="OFF"
-                android:textColor="#CCFFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
     </LinearLayout>
 
     <TextView
