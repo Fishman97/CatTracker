@@ -288,7 +288,7 @@ public final class MonitoringService extends Service implements LocationListener
 
         if (phoneLocationIsPrecise
             && status.distanceMeters != null
-            && status.distanceMeters > AppConfig.MAX_DISTANCE_METERS) {
+            && status.distanceMeters > AppPreferences.getMaxDistanceMeters(this)) {
             reasons.add(String.format(
                 Locale.ENGLISH,
                 "%s is %.0f metres away from the phone",

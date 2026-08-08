@@ -49,7 +49,8 @@ fixed device list.
 - Return the latest location for every distinct tracker identifier.
 - Dynamically add and remove tracker views based on the server response.
 - Continue Android monitoring in the background when enabled.
-- Alarm after 10 seconds without a new update or beyond 20 metres from the phone.
+- Alarm after 10 seconds without a new update or beyond a user-configured
+  distance from the phone, defaulting to 20 metres.
 
 ### Non-Functional
 
@@ -62,4 +63,6 @@ fixed device list.
 
 - Trackers, phone, and server must be reachable through the same local network.
 - GNSS and distance accuracy depend on antenna placement and reception conditions.
+- Distance alarms require phone location accuracy of 25 metres or better to
+  limit false positives.
 - The local server requires Docker and must remain running and awake while tracking.

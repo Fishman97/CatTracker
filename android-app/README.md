@@ -14,11 +14,15 @@ Wi-Fi network as the server.
   while the screen is off.
 - Sounds an alarm when a tracker has not produced a new record for more than
   10 seconds.
-- Sounds an alarm when a tracker is more than 20 metres from the phone GPS
-  position.
+- Provides a settings page for choosing the maximum tracker distance, with a
+  default of 20 metres.
+- Sounds an alarm when a tracker exceeds the configured distance from the phone
+  GPS position.
 
 To reduce false distance alarms, distance is evaluated only when the phone
 reports a GPS accuracy of 25 metres or better. Stale updates are always checked.
+The accuracy threshold is intentionally not unlimited: accepting a highly
+uncertain phone position would make distance alarms unreliable.
 
 ## Local server
 

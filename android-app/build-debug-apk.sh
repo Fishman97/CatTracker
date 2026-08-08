@@ -27,8 +27,8 @@ mkdir -p \
     -A app/src/main/assets \
     --min-sdk-version 26 \
     --target-sdk-version 36 \
-    --version-code 8 \
-    --version-name 1.7 \
+    --version-code 9 \
+    --version-name 1.8 \
     "$ANDROID_BUILD_OUT/compiled/resources.zip"
 
 find app/src/main/java "$ANDROID_BUILD_OUT/gen" -name '*.java' -print0 \

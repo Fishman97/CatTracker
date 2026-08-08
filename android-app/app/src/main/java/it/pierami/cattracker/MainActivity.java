@@ -100,6 +100,9 @@ public final class MainActivity extends Activity {
         trackersContainer = findViewById(R.id.trackersContainer);
         trackerEmptyState = findViewById(R.id.trackerEmptyState);
         mapWebView = findViewById(R.id.mapWebView);
+        findViewById(R.id.settingsButton).setOnClickListener(view ->
+            startActivity(new Intent(this, SettingsActivity.class))
+        );
     }
 
     private void applySystemBarInsets() {
@@ -333,14 +336,20 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        float maxDistanceMeters = AppPreferences.getMaxDistanceMeters(this);
         boolean tooFar = status.distanceMeters != null
-            && status.distanceMeters > AppConfig.MAX_DISTANCE_METERS;
+            && status.distanceMeters > maxDistanceMeters;
         String receivedAt = formatReceivedAt(data);
         if (status.stale) {
             stateView.setText(receivedAt + " · stale");
             stateView.setTextColor(getColor(R.color.danger));
         } else if (tooFar) {
-            stateView.setText(receivedAt + " · over 20 m");
+            stateView.setText(String.format(
+                Locale.ENGLISH,
+                "%s · over %.0f m",
+                receivedAt,
+                maxDistanceMeters
+            ));
             stateView.setTextColor(getColor(R.color.danger));
         } else {
             stateView.setText(receivedAt + " · " + formatAge(status.updateAgeMs));

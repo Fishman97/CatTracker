@@ -42,6 +42,17 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/settingsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Open settings"
+            android:padding="12dp"
+            android:src="@android:drawable/ic_menu_preferences"
+            android:tint="@android:color/white" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
