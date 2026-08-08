@@ -29,7 +29,7 @@
       position: absolute;
       z-index: 1000;
       left: 9px;
-      bottom: 28px;
+      bottom: calc(28px + var(--system-navigation-inset, 0px));
       padding: 7px 9px;
       border: 1px solid rgba(23, 35, 31, .14);
       border-radius: 9px;
@@ -45,6 +45,7 @@
     .legend-line { width: 22px; border-top: 2px solid; }
     .legend-line.accuracy { border-color: #17231f; }
     .legend-line.limit { border-color: #1e7457; border-top-style: dashed; }
+    .leaflet-bottom { bottom: var(--system-navigation-inset, 0px); }
   </style>
 </head>
 <body>

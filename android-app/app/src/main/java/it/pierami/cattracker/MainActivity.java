@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.LayoutInflater;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -50,9 +51,11 @@ public final class MainActivity extends Activity {
     private WebView mapWebView;
     private View rootScroll;
     private View headerContainer;
+    private View alarmSoundChip;
 
     private boolean pendingMonitoringStart;
     private boolean mapReady;
+    private int navigationInsetBottom;
     private final Map<String, TrackerCardViews> trackerCards = new HashMap<>();
     private final TrackerApiClient trackerApiClient = new TrackerApiClient();
     private ScheduledExecutorService trackerDiscoveryExecutor;
@@ -87,6 +90,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        configureSystemBars();
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setContentView(R.layout.activity_main);
 
@@ -104,6 +108,7 @@ public final class MainActivity extends Activity {
     private void bindViews() {
         rootScroll = findViewById(R.id.rootScroll);
         headerContainer = findViewById(R.id.headerContainer);
+        alarmSoundChip = findViewById(R.id.alarmSoundChip);
         alarmSoundSwitch = findViewById(R.id.alarmSoundSwitch);
         alarmSoundIcon = findViewById(R.id.alarmSoundIcon);
         serverStatus = findViewById(R.id.serverStatus);
@@ -116,9 +121,23 @@ public final class MainActivity extends Activity {
         );
     }
 
+    private void configureSystemBars() {
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        );
+    }
+
     private void applySystemBarInsets() {
         final int headerBaseTop = headerContainer.getPaddingTop();
-        final int rootBaseBottom = rootScroll.getPaddingBottom();
+        final ViewGroup.MarginLayoutParams alarmChipLayoutParams =
+            (ViewGroup.MarginLayoutParams) alarmSoundChip.getLayoutParams();
+        final int alarmChipBaseBottom = alarmChipLayoutParams.bottomMargin;
 
         rootScroll.setOnApplyWindowInsetsListener((view, insets) -> {
             headerContainer.setPadding(
@@ -127,12 +146,11 @@ public final class MainActivity extends Activity {
                 headerContainer.getPaddingRight(),
                 headerContainer.getPaddingBottom()
             );
-            view.setPadding(
-                view.getPaddingLeft(),
-                view.getPaddingTop(),
-                view.getPaddingRight(),
-                rootBaseBottom + insets.getSystemWindowInsetBottom()
-            );
+            navigationInsetBottom = insets.getSystemWindowInsetBottom();
+            alarmChipLayoutParams.bottomMargin =
+                alarmChipBaseBottom + navigationInsetBottom;
+            alarmSoundChip.setLayoutParams(alarmChipLayoutParams);
+            applyMapNavigationInset();
             return insets;
         });
         rootScroll.requestApplyInsets();
@@ -152,10 +170,25 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 mapReady = true;
+                applyMapNavigationInset();
                 focusPhoneOnMap(MonitoringRepository.getCurrent());
             }
         });
         mapWebView.loadUrl("file:///android_asset/map.html");
+    }
+
+    private void applyMapNavigationInset() {
+        if (!mapReady) {
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        float cssInset = density == 0.0f ? 0.0f : navigationInsetBottom / density;
+        mapWebView.evaluateJavascript(String.format(
+            Locale.US,
+            "document.documentElement.style.setProperty('--system-navigation-inset', '%.2fpx');",
+            cssInset
+        ), null);
     }
 
     private static final class MapConfigBridge {

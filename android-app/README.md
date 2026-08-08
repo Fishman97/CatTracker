@@ -13,6 +13,8 @@ Wi-Fi network as the server.
   marker.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
 - Focuses the phone once when the map opens, then preserves manual zoom and pan.
+- Extends the map behind the transparent Android navigation bar while keeping
+  controls above the system gesture area.
 - Shows a solid phone GPS accuracy radius and a dashed configured tracker-limit
   radius with a compact map legend.
 - Starts monitoring automatically when the app opens.
