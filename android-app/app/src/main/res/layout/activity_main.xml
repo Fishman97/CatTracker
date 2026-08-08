@@ -69,7 +69,7 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Open settings"
             android:padding="12dp"
-            android:src="@android:drawable/ic_menu_preferences"
+            android:src="@drawable/ic_settings_gear"
             android:tint="@android:color/white" />
     </LinearLayout>
 
