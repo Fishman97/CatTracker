@@ -334,6 +334,21 @@
       }
     };
 
+    window.focusPhone = function() {
+      if (!phoneMarker) return false;
+      map.panTo(phoneMarker.getLatLng(), { animate: true, duration: .45 });
+      return true;
+    };
+
+    window.focusTracker = function(trackerId, latitude, longitude) {
+      const layer = layers.get(trackerId);
+      const point = layer
+        ? layer.getLatLng()
+        : L.latLng(latitude, longitude);
+      map.panTo(point, { animate: true, duration: .45 });
+      return true;
+    };
+
     async function refreshTrackers() {
       try {
         const response = await fetch(`${serverBaseUrl}/api/trackers`, {

@@ -114,6 +114,20 @@
             android:background="@color/line"
             android:nestedScrollingEnabled="true" />
 
+        <ImageButton
+            android:id="@+id/phoneFocusButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="84dp"
+            android:background="@drawable/map_action_button_background"
+            android:contentDescription="Center map on phone"
+            android:elevation="8dp"
+            android:padding="12dp"
+            android:src="@drawable/ic_my_location"
+            android:tint="@color/green" />
+
         <LinearLayout
             android:id="@+id/alarmSoundChip"
             android:layout_width="wrap_content"

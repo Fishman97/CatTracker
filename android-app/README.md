@@ -20,6 +20,10 @@ Wi-Fi network as the server.
   next-day navigation.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
 - Focuses the phone once when the map opens, then preserves manual zoom and pan.
+- Centers the map on a tracker when its card is tapped, while preserving the
+  current zoom level.
+- Provides a floating location button above the alarm control to center the map
+  on the phone without changing the current zoom level.
 - Extends the map behind the transparent Android navigation bar while keeping
   controls above the system gesture area.
 - Shows a solid phone GPS accuracy radius and a dashed configured tracker-limit

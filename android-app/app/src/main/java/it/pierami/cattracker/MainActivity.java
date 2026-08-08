@@ -31,6 +31,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,6 +64,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private View rootScroll;
     private View headerContainer;
     private View alarmSoundChip;
+    private View phoneFocusButton;
     private SensorManager sensorManager;
     private Sensor rotationVectorSensor;
 
@@ -128,6 +131,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         rootScroll = findViewById(R.id.rootScroll);
         headerContainer = findViewById(R.id.headerContainer);
         alarmSoundChip = findViewById(R.id.alarmSoundChip);
+        phoneFocusButton = findViewById(R.id.phoneFocusButton);
         alarmSoundSwitch = findViewById(R.id.alarmSoundSwitch);
         alarmSoundIcon = findViewById(R.id.alarmSoundIcon);
         serverStatus = findViewById(R.id.serverStatus);
@@ -141,6 +145,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         findViewById(R.id.settingsButton).setOnClickListener(view ->
             startActivity(new Intent(this, SettingsActivity.class))
         );
+        phoneFocusButton.setOnClickListener(view -> focusPhoneManually());
     }
 
     private void configureSystemBars() {
@@ -160,6 +165,9 @@ public final class MainActivity extends Activity implements SensorEventListener 
         final ViewGroup.MarginLayoutParams alarmChipLayoutParams =
             (ViewGroup.MarginLayoutParams) alarmSoundChip.getLayoutParams();
         final int alarmChipBaseBottom = alarmChipLayoutParams.bottomMargin;
+        final ViewGroup.MarginLayoutParams phoneFocusLayoutParams =
+            (ViewGroup.MarginLayoutParams) phoneFocusButton.getLayoutParams();
+        final int phoneFocusBaseBottom = phoneFocusLayoutParams.bottomMargin;
 
         rootScroll.setOnApplyWindowInsetsListener((view, insets) -> {
             headerContainer.setPadding(
@@ -172,6 +180,9 @@ public final class MainActivity extends Activity implements SensorEventListener 
             alarmChipLayoutParams.bottomMargin =
                 alarmChipBaseBottom + navigationInsetBottom;
             alarmSoundChip.setLayoutParams(alarmChipLayoutParams);
+            phoneFocusLayoutParams.bottomMargin =
+                phoneFocusBaseBottom + navigationInsetBottom;
+            phoneFocusButton.setLayoutParams(phoneFocusLayoutParams);
             applyMapNavigationInset();
             return insets;
         });
@@ -468,6 +479,45 @@ public final class MainActivity extends Activity implements SensorEventListener 
         mapWebView.evaluateJavascript(script, null);
     }
 
+    private void focusPhoneManually() {
+        MonitoringRepository.Snapshot snapshot = MonitoringRepository.getCurrent();
+        if (!mapReady
+            || snapshot.phoneLatitude == null
+            || snapshot.phoneLongitude == null) {
+            Toast.makeText(
+                this,
+                "Phone location is not available yet.",
+                Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        mapWebView.evaluateJavascript(
+            "window.focusPhone && window.focusPhone();",
+            null
+        );
+    }
+
+    private void focusTrackerOnMap(MonitoringRepository.TrackerStatus status) {
+        if (!mapReady || status.data == null) {
+            Toast.makeText(
+                this,
+                "Tracker location is not available yet.",
+                Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        String script = String.format(
+            Locale.US,
+            "window.focusTracker && window.focusTracker(%s, %.8f, %.8f);",
+            JSONObject.quote(status.name),
+            status.data.latitude,
+            status.data.longitude
+        );
+        mapWebView.evaluateJavascript(script, null);
+    }
+
     private void renderTrackerCards(MonitoringRepository.Snapshot snapshot) {
         List<MonitoringRepository.TrackerStatus> statuses = snapshot.trackers;
 
@@ -497,6 +547,14 @@ public final class MainActivity extends Activity implements SensorEventListener 
                     root.findViewById(R.id.trackerAlarmIndicator)
                 );
                 views.name.setText(status.name);
+                views.root.setOnClickListener(view -> {
+                    Object tag = view.getTag();
+                    if (tag instanceof MonitoringRepository.TrackerStatus) {
+                        focusTrackerOnMap(
+                            (MonitoringRepository.TrackerStatus) tag
+                        );
+                    }
+                });
                 views.root.setOnLongClickListener(view -> {
                     Object tag = view.getTag();
                     if (tag instanceof MonitoringRepository.TrackerStatus) {
@@ -511,7 +569,8 @@ public final class MainActivity extends Activity implements SensorEventListener 
             }
             views.root.setTag(status);
             views.root.setContentDescription(
-                status.name + ". Long press to hide until its next update."
+                status.name + ". Tap to center on the map. "
+                    + "Long press to hide until its next update."
             );
             applyTrackerColor(
                 views.colorIndicator,
