@@ -73,7 +73,7 @@ public final class MonitoringService extends Service implements LocationListener
         if (ACTION_ALARM_PREFERENCE_CHANGED.equals(action)) {
             if (started) {
                 evaluateState();
-                return START_STICKY;
+                return restartMode();
             }
             stopSelf(startId);
             return START_NOT_STICKY;
@@ -82,7 +82,7 @@ public final class MonitoringService extends Service implements LocationListener
         if (ACTION_TRACKER_VISIBILITY_CHANGED.equals(action)) {
             if (started) {
                 evaluateState();
-                return START_STICKY;
+                return restartMode();
             }
             stopSelf(startId);
             return START_NOT_STICKY;
@@ -105,7 +105,13 @@ public final class MonitoringService extends Service implements LocationListener
         }
 
         startMonitoringIfNeeded();
-        return START_STICKY;
+        return restartMode();
+    }
+
+    private int restartMode() {
+        return AppPreferences.isAlarmSoundEnabled(this)
+            ? START_STICKY
+            : START_NOT_STICKY;
     }
 
     private void startMonitoringIfNeeded() {

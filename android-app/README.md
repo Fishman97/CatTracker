@@ -33,8 +33,8 @@ The Android application ID is `eu.pierami.cattracker`.
 - Shows a solid phone GPS accuracy radius and a dashed configured tracker-limit
   radius with a compact map legend.
 - Starts monitoring automatically when the app opens.
-- Uses a foreground service, so monitoring continues in the background and
-  while the screen is off.
+- Uses a foreground service while audible alarms are enabled, so monitoring
+  continues in the background and while the screen is off.
 - Sounds an alarm when a tracker has not produced a new record within the
   configured interval, defaulting to 10 seconds.
 - Provides a settings page for choosing the maximum tracker distance, with a
@@ -43,8 +43,9 @@ The Android application ID is `eu.pierami.cattracker`.
 - Sounds an alarm when a tracker exceeds the configured distance from the phone
   GPS position.
 - Shows an exclamation mark on each tracker card currently causing an alarm.
-- Provides a persistent bell switch over the map to mute or enable alarm beeps
-  without stopping monitoring or hiding visual warnings.
+- Provides a bell switch over the map to mute alarm beeps without stopping live
+  monitoring or hiding visual warnings while the app is visible. When muted,
+  leaving the app stops the background service and removes its notification.
 - Routes alarm beeps through Android's media stream, so the media volume keys
   control their loudness while the app is open.
 

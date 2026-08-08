@@ -56,14 +56,15 @@ device list or client-side color mapping.
   server reports a newer record, without deleting its stored history.
 - Validate, persist, and return each tracker's firmware-defined display color.
 - Start Android monitoring automatically when the app opens and continue it in
-  the background.
+  the background only while audible alarms are enabled.
 - Alarm after a user-configured period without a new update, defaulting to 10
   seconds, or beyond a user-configured distance from the phone, defaulting to
   20 metres.
 - Route Android alarm beeps through the media stream so the phone's media
   volume controls them.
-- Allow audible alarm playback to be toggled independently while preserving
-  monitoring and visual warnings.
+- Allow audible alarm playback to be toggled while preserving live monitoring
+  and visual warnings whenever the app is visible; disabling it also stops the
+  background service after the app leaves the foreground.
 - Focus the Android map automatically only on initial location acquisition and
   preserve subsequent user-controlled zoom and pan.
 - Show distinct, labeled map radii for phone GPS accuracy and the configured

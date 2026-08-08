@@ -783,6 +783,15 @@ public final class MainActivity extends Activity implements SensorEventListener 
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED) {
+            startMonitoringService();
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         mapWebView.onResume();
@@ -817,6 +826,14 @@ public final class MainActivity extends Activity implements SensorEventListener 
         MonitoringRepository.removeListener(repositoryListener);
         mapWebView.onPause();
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (!AppPreferences.isAlarmSoundEnabled(this)) {
+            stopService(new Intent(this, MonitoringService.class));
+        }
+        super.onStop();
     }
 
     @Override
