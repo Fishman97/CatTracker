@@ -55,6 +55,8 @@ device list or client-side color mapping.
 - Continue Android monitoring in the background when enabled.
 - Alarm after 10 seconds without a new update or beyond a user-configured
   distance from the phone, defaulting to 20 metres.
+- Route Android alarm beeps through the media stream so the phone's media
+  volume controls them.
 
 ### Non-Functional
 

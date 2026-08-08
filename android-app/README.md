@@ -21,6 +21,8 @@ Wi-Fi network as the server.
   default of 20 metres.
 - Sounds an alarm when a tracker exceeds the configured distance from the phone
   GPS position.
+- Routes alarm beeps through Android's media stream, so the media volume keys
+  control their loudness while the app is open.
 
 To reduce false distance alarms, distance is evaluated only when the phone
 reports a GPS accuracy of 25 metres or better. Stale updates are always checked.

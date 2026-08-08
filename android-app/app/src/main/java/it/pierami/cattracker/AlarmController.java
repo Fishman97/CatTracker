@@ -13,7 +13,7 @@ public final class AlarmController {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ToneGenerator toneGenerator = new ToneGenerator(
-        AudioManager.STREAM_ALARM,
+        AudioManager.STREAM_MUSIC,
         100
     );
     private boolean active;
