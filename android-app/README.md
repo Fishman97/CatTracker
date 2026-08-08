@@ -9,6 +9,8 @@ Wi-Fi network as the server.
 - Refreshes the visible tracker list while the app is open, even when active
   monitoring is switched off.
 - Shows tracker and phone locations on a map without permanent text labels.
+- Shows a filtered, true-north-corrected direction cone around the phone marker
+  while the live map is open.
 - Uses the firmware-defined tracker color for both its card legend and map
   marker.
 - Draws a thin recent trail behind each tracker on the live map.

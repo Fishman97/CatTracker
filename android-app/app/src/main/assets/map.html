@@ -46,6 +46,36 @@
     .legend-line.accuracy { border-color: #17231f; }
     .legend-line.limit { border-color: #1e7457; border-top-style: dashed; }
     .leaflet-bottom { bottom: var(--system-navigation-inset, 0px); }
+    .phone-location-icon {
+      border: 0;
+      background: transparent;
+      pointer-events: none;
+    }
+    .phone-location-indicator {
+      position: relative;
+      width: 88px;
+      height: 88px;
+    }
+    .phone-heading {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform-origin: 50% 50%;
+      transition: transform 100ms linear, opacity 180ms ease;
+    }
+    .phone-heading.available { opacity: 1; }
+    .phone-location-dot {
+      position: absolute;
+      z-index: 1;
+      top: 32px;
+      left: 32px;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: #17231f;
+      box-shadow: 0 1px 4px rgba(23, 35, 31, .32);
+    }
   </style>
 </head>
 <body>
@@ -79,8 +109,37 @@
     let initialFitDone = false;
     let initialPhoneFocusDone = false;
     let phoneMarker = null;
+    let phoneHeadingDegrees = null;
+    let phoneHeadingRotation = null;
     let phoneAccuracyCircle = null;
     let phoneLimitCircle = null;
+
+    const phoneLocationIcon = L.divIcon({
+      className: 'phone-location-icon',
+      iconSize: [88, 88],
+      iconAnchor: [44, 44],
+      html: `
+        <div class="phone-location-indicator">
+          <div class="phone-heading" aria-hidden="true">
+            <svg viewBox="0 0 88 88" width="88" height="88">
+              <defs>
+                <linearGradient id="phone-heading-gradient" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stop-color="#2563eb" stop-opacity=".08"></stop>
+                  <stop offset="1" stop-color="#2563eb" stop-opacity=".48"></stop>
+                </linearGradient>
+              </defs>
+              <path
+                d="M44 44 L24.7 7.8 A41 41 0 0 1 63.3 7.8 Z"
+                fill="url(#phone-heading-gradient)"
+                stroke="#2563eb"
+                stroke-opacity=".58"
+                stroke-width="1.25">
+              </path>
+            </svg>
+          </div>
+          <div class="phone-location-dot"></div>
+        </div>`
+    });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxNativeZoom: 19,
@@ -196,6 +255,28 @@
       }
     }
 
+    function applyPhoneHeading() {
+      if (!phoneMarker || phoneHeadingDegrees === null) return;
+      const heading = phoneMarker.getElement()?.querySelector('.phone-heading');
+      if (!heading) return;
+      heading.style.transform = `rotate(${phoneHeadingRotation}deg)`;
+      heading.classList.add('available');
+    }
+
+    window.setPhoneHeading = function(degrees) {
+      const normalized = Number(degrees);
+      if (!Number.isFinite(normalized)) return;
+      const nextHeading = ((normalized % 360) + 360) % 360;
+      if (phoneHeadingDegrees === null) {
+        phoneHeadingRotation = nextHeading;
+      } else {
+        const shortestTurn = ((nextHeading - phoneHeadingDegrees + 540) % 360) - 180;
+        phoneHeadingRotation += shortestTurn;
+      }
+      phoneHeadingDegrees = nextHeading;
+      applyPhoneHeading();
+    };
+
     window.setPhoneLocation = function(
       latitude,
       longitude,
@@ -223,12 +304,11 @@
           fillOpacity: .035,
           interactive: false
         }).addTo(map);
-        phoneMarker = L.circleMarker(point, {
-          radius: 9,
-          color: '#ffffff',
-          weight: 3,
-          fillColor: '#17231f',
-          fillOpacity: 1
+        phoneMarker = L.marker(point, {
+          icon: phoneLocationIcon,
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: 1000
         }).addTo(map);
       } else {
         phoneMarker.setLatLng(point);
@@ -239,7 +319,7 @@
           .setLatLng(point)
           .setRadius(accuracyRadius);
       }
-      phoneMarker.bringToFront();
+      applyPhoneHeading();
       accuracyLegend.textContent = Number(accuracyMeters) > 0
         ? `GPS accuracy ±${Math.round(accuracyMeters)} m`
         : 'GPS accuracy unavailable';

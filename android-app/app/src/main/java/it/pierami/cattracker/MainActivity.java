@@ -4,11 +4,18 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.GeomagneticField;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.Surface;
 import android.view.View;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -36,8 +43,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements SensorEventListener {
     private static final int PERMISSION_REQUEST_CODE = 100;
+    private static final long HEADING_DISPATCH_INTERVAL_MS = 100L;
+    private static final float HEADING_FILTER_WEIGHT = 0.18f;
     private static final DateTimeFormatter RECEIVED_AT_FORMATTER =
         DateTimeFormatter.ofPattern("dd/MM HH:mm:ss", Locale.ENGLISH)
             .withZone(ZoneId.systemDefault());
@@ -52,10 +61,18 @@ public final class MainActivity extends Activity {
     private View rootScroll;
     private View headerContainer;
     private View alarmSoundChip;
+    private SensorManager sensorManager;
+    private Sensor rotationVectorSensor;
 
     private boolean pendingMonitoringStart;
     private boolean mapReady;
+    private boolean headingFilterReady;
     private int navigationInsetBottom;
+    private long lastHeadingDispatchMs;
+    private float filteredHeadingSin;
+    private float filteredHeadingCos;
+    private float phoneDeclinationDegrees;
+    private Float phoneHeadingDegrees;
     private final Map<String, TrackerCardViews> trackerCards = new HashMap<>();
     private final TrackerApiClient trackerApiClient = new TrackerApiClient();
     private ScheduledExecutorService trackerDiscoveryExecutor;
@@ -97,6 +114,7 @@ public final class MainActivity extends Activity {
         bindViews();
         applySystemBarInsets();
         configureMap();
+        configureHeadingSensor();
 
         alarmSoundSwitch.setChecked(AppPreferences.isAlarmSoundEnabled(this));
         updateAlarmSoundIcon(alarmSoundSwitch.isChecked());
@@ -175,9 +193,119 @@ public final class MainActivity extends Activity {
                 mapReady = true;
                 applyMapNavigationInset();
                 focusPhoneOnMap(MonitoringRepository.getCurrent());
+                sendPhoneHeadingToMap();
             }
         });
         mapWebView.loadUrl("file:///android_asset/map.html");
+    }
+
+    private void configureHeadingSensor() {
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            rotationVectorSensor = sensorManager.getDefaultSensor(
+                Sensor.TYPE_ROTATION_VECTOR
+            );
+        }
+    }
+
+    private void startHeadingUpdates() {
+        if (sensorManager == null || rotationVectorSensor == null) {
+            return;
+        }
+        headingFilterReady = false;
+        lastHeadingDispatchMs = 0L;
+        sensorManager.registerListener(
+            this,
+            rotationVectorSensor,
+            SensorManager.SENSOR_DELAY_UI
+        );
+    }
+
+    private void stopHeadingUpdates() {
+        if (sensorManager != null) {
+            sensorManager.unregisterListener(this);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) {
+            return;
+        }
+
+        float[] rotationMatrix = new float[9];
+        float[] displayRotationMatrix = new float[9];
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
+
+        int axisX = SensorManager.AXIS_X;
+        int axisY = SensorManager.AXIS_Y;
+        switch (getWindowManager().getDefaultDisplay().getRotation()) {
+            case Surface.ROTATION_90:
+                axisX = SensorManager.AXIS_Y;
+                axisY = SensorManager.AXIS_MINUS_X;
+                break;
+            case Surface.ROTATION_180:
+                axisX = SensorManager.AXIS_MINUS_X;
+                axisY = SensorManager.AXIS_MINUS_Y;
+                break;
+            case Surface.ROTATION_270:
+                axisX = SensorManager.AXIS_MINUS_Y;
+                axisY = SensorManager.AXIS_X;
+                break;
+            default:
+                break;
+        }
+        if (!SensorManager.remapCoordinateSystem(
+            rotationMatrix,
+            axisX,
+            axisY,
+            displayRotationMatrix
+        )) {
+            return;
+        }
+
+        float[] orientation = new float[3];
+        SensorManager.getOrientation(displayRotationMatrix, orientation);
+        float rawHeadingSin = (float) Math.sin(orientation[0]);
+        float rawHeadingCos = (float) Math.cos(orientation[0]);
+        if (!headingFilterReady) {
+            filteredHeadingSin = rawHeadingSin;
+            filteredHeadingCos = rawHeadingCos;
+            headingFilterReady = true;
+        } else {
+            filteredHeadingSin += HEADING_FILTER_WEIGHT
+                * (rawHeadingSin - filteredHeadingSin);
+            filteredHeadingCos += HEADING_FILTER_WEIGHT
+                * (rawHeadingCos - filteredHeadingCos);
+        }
+
+        float heading = (float) Math.toDegrees(Math.atan2(
+            filteredHeadingSin,
+            filteredHeadingCos
+        ));
+        phoneHeadingDegrees = (heading + phoneDeclinationDegrees + 360.0f) % 360.0f;
+
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastHeadingDispatchMs >= HEADING_DISPATCH_INTERVAL_MS) {
+            lastHeadingDispatchMs = now;
+            sendPhoneHeadingToMap();
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // The map remains usable while Android recalibrates the compass.
+    }
+
+    private void sendPhoneHeadingToMap() {
+        if (!mapReady || phoneHeadingDegrees == null) {
+            return;
+        }
+        mapWebView.evaluateJavascript(String.format(
+            Locale.US,
+            "window.setPhoneHeading && window.setPhoneHeading(%.2f);",
+            phoneHeadingDegrees
+        ), null);
     }
 
     private void applyMapNavigationInset() {
@@ -312,6 +440,12 @@ public final class MainActivity extends Activity {
         float accuracy = snapshot.phoneAccuracyMeters == null
             ? 0.0f
             : snapshot.phoneAccuracyMeters;
+        phoneDeclinationDegrees = new GeomagneticField(
+            snapshot.phoneLatitude.floatValue(),
+            snapshot.phoneLongitude.floatValue(),
+            0.0f,
+            System.currentTimeMillis()
+        ).getDeclination();
         float maxDistance = AppPreferences.getMaxDistanceMeters(this);
         String script = String.format(
             Locale.US,
@@ -503,12 +637,14 @@ public final class MainActivity extends Activity {
         super.onResume();
         MonitoringRepository.addListener(repositoryListener);
         startTrackerDiscovery();
+        startHeadingUpdates();
         mapWebView.onResume();
     }
 
     @Override
     protected void onPause() {
         stopTrackerDiscovery();
+        stopHeadingUpdates();
         MonitoringRepository.removeListener(repositoryListener);
         mapWebView.onPause();
         super.onPause();
