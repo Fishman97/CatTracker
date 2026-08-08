@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="stylesheet" href="leaflet.css">
+  <style>
+    html, body, #map { width: 100%; height: 100%; margin: 0; }
+    body, #map { background: #dce6df; font-family: sans-serif; }
+    .message {
+      position: absolute;
+      z-index: 1000;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(23, 35, 31, .14);
+      border-radius: 11px;
+      background: rgba(248, 244, 234, .94);
+      color: #17231f;
+      box-shadow: 0 5px 18px rgba(23, 35, 31, .14);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .message.error { color: #9f3129; }
+    .message[hidden] { display: none; }
+    .route-legend {
+      position: absolute;
+      z-index: 1000;
+      left: 9px;
+      bottom: calc(28px + var(--system-navigation-inset, 0px));
+      max-width: 65%;
+      padding: 7px 9px;
+      border: 1px solid rgba(23, 35, 31, .14);
+      border-radius: 9px;
+      background: rgba(248, 244, 234, .92);
+      color: #17231f;
+      box-shadow: 0 3px 12px rgba(23, 35, 31, .12);
+      font-size: 11px;
+      line-height: 1.55;
+      pointer-events: none;
+    }
+    .route-legend[hidden] { display: none; }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .legend-line { width: 22px; border-top: 2px solid; }
+    .leaflet-bottom { bottom: var(--system-navigation-inset, 0px); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="message" class="message">Loading route history…</div>
+  <div id="route-legend" class="route-legend" hidden></div>
+  <script src="leaflet.js"></script>
+  <script>
+    const config = CatTrackerHistoryConfig;
+    const serverBaseUrl = config.getServerBaseUrl();
+    const message = document.querySelector('#message');
+    const routeLegend = document.querySelector('#route-legend');
+    const map = L.map('map', {
+      zoomControl: true,
+      maxZoom: 22,
+      preferCanvas: true
+    }).setView([42.5, 12.5], 6);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxNativeZoom: 19,
+      maxZoom: 22,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    function trackerColor(value) {
+      return /^#[0-9a-f]{6}$/i.test(String(value || ''))
+        ? value
+        : '#1e7457';
+    }
+
+    function routeSegments(entries) {
+      const segments = [];
+      let segment = [];
+      let previousTime = null;
+      entries.forEach((entry) => {
+        const receivedTime = Date.parse(entry.receivedAt);
+        if (
+          segment.length > 0
+          && Number.isFinite(receivedTime)
+          && Number.isFinite(previousTime)
+          && receivedTime - previousTime > 60_000
+        ) {
+          segments.push(segment);
+          segment = [];
+        }
+        segment.push([entry.latitude, entry.longitude]);
+        previousTime = receivedTime;
+      });
+      if (segment.length > 0) segments.push(segment);
+      return segments;
+    }
+
+    function addLegendRow(name, color) {
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      const line = document.createElement('span');
+      line.className = 'legend-line';
+      line.style.borderColor = color;
+      const label = document.createElement('span');
+      label.textContent = name;
+      row.append(line, label);
+      routeLegend.appendChild(row);
+    }
+
+    async function loadHistory() {
+      const url = new URL(`${serverBaseUrl}/api/locations/history`);
+      url.searchParams.set('from', config.getFromIso());
+      url.searchParams.set('to', config.getToIso());
+      url.searchParams.set('limit', '100000');
+
+      try {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          headers: {
+            'X-Reader-Token': config.getReaderApiToken()
+          }
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const positions = await response.json();
+        if (positions.length === 0) {
+          message.textContent = `No positions received on ${config.getDateLabel()}.`;
+          return;
+        }
+
+        const positionsByTracker = new Map();
+        positions.forEach((position) => {
+          const entries = positionsByTracker.get(position.trackerId) || [];
+          entries.push(position);
+          positionsByTracker.set(position.trackerId, entries);
+        });
+
+        const allPoints = [];
+        const trackerNames = [...positionsByTracker.keys()].sort((a, b) =>
+          a.localeCompare(b)
+        );
+        trackerNames.forEach((trackerId) => {
+          const entries = positionsByTracker.get(trackerId);
+          const color = trackerColor(entries[entries.length - 1].color);
+          const segments = routeSegments(entries);
+          L.polyline(segments, {
+            color,
+            weight: 2,
+            opacity: .78,
+            smoothFactor: 1.2,
+            interactive: false
+          }).addTo(map);
+
+          entries.forEach((entry) => allPoints.push([
+            entry.latitude,
+            entry.longitude
+          ]));
+          const last = entries[entries.length - 1];
+          L.circleMarker([last.latitude, last.longitude], {
+            radius: 7,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 1
+          }).addTo(map);
+          addLegendRow(trackerId, color);
+        });
+
+        routeLegend.hidden = false;
+        message.hidden = true;
+        if (allPoints.length === 1) {
+          map.setView(allPoints[0], 18);
+        } else {
+          map.fitBounds(L.latLngBounds(allPoints).pad(.18), { maxZoom: 18 });
+        }
+      } catch (error) {
+        message.className = 'message error';
+        message.textContent = `History unavailable: server ${serverBaseUrl} cannot be reached.`;
+      }
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

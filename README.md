@@ -92,7 +92,8 @@ programming and charging.
 - `server/`: FastAPI API, SQLite database, and web dashboard, packaged with
   Docker;
 - `android-app/`: Android application that dynamically displays every tracker
-  returned by the server and warns about stale or distant positions.
+  returned by the server, draws live and daily route history, and warns about
+  stale or distant positions.
 
 Real tracker configurations contain a Wi-Fi SSID, Wi-Fi password, server URL,
 API token, and firmware-defined display color, so they are excluded from Git.

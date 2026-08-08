@@ -78,6 +78,17 @@ curl -H 'X-Reader-Token: your-reader-token' \
   'http://localhost:8000/api/trackers/tracker-1/locations?limit=100'
 ```
 
+The most recent tracker positions received within a UTC interval, returned in
+chronological order up to the configurable limit:
+
+```bash
+curl -H 'X-Reader-Token: your-reader-token' \
+  'http://localhost:8000/api/locations/history?from=2026-08-08T00%3A00%3A00Z&to=2026-08-09T00%3A00%3A00Z'
+```
+
+The Android history screen converts the selected local calendar day to the
+corresponding UTC interval before calling this endpoint.
+
 ## Database management
 
 ```bash

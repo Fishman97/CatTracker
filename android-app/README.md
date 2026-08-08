@@ -11,6 +11,9 @@ Wi-Fi network as the server.
 - Shows tracker and phone locations on a map without permanent text labels.
 - Uses the firmware-defined tracker color for both its card legend and map
   marker.
+- Draws a thin recent trail behind each tracker on the live map.
+- Provides a daily route-history screen with calendar, previous-day, and
+  next-day navigation.
 - Allows map zoom up to level 22 by enlarging OpenStreetMap's level-19 tiles.
 - Focuses the phone once when the map opens, then preserves manual zoom and pan.
 - Extends the map behind the transparent Android navigation bar while keeping

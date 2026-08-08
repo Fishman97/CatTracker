@@ -116,6 +116,9 @@ public final class MainActivity extends Activity {
         trackersContainer = findViewById(R.id.trackersContainer);
         trackerEmptyState = findViewById(R.id.trackerEmptyState);
         mapWebView = findViewById(R.id.mapWebView);
+        findViewById(R.id.historyButton).setOnClickListener(view ->
+            startActivity(new Intent(this, HistoryActivity.class))
+        );
         findViewById(R.id.settingsButton).setOnClickListener(view ->
             startActivity(new Intent(this, SettingsActivity.class))
         );

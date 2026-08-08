@@ -62,6 +62,16 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/historyButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Open route history"
+            android:padding="12dp"
+            android:src="@drawable/ic_history"
+            android:tint="@android:color/white" />
+
+        <ImageButton
             android:id="@+id/settingsButton"
             android:layout_width="48dp"
             android:layout_height="48dp"

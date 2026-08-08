@@ -70,9 +70,12 @@
     const limitLegend = document.querySelector('#limit-legend');
     const map = L.map('map', {
       zoomControl: true,
-      maxZoom: 22
+      maxZoom: 22,
+      preferCanvas: true
     }).setView([42.5, 12.5], 6);
     const layers = new Map();
+    const trails = new Map();
+    const maxLiveTrailPoints = 600;
     let initialFitDone = false;
     let initialPhoneFocusDone = false;
     let phoneMarker = null;
@@ -91,9 +94,56 @@
         : '#1e7457';
     }
 
+    function ensureTrail(trackerId, color) {
+      let trail = trails.get(trackerId);
+      if (!trail) {
+        trail = {
+          lastId: null,
+          points: [],
+          line: L.polyline([], {
+            color,
+            weight: 2,
+            opacity: .72,
+            smoothFactor: 1.25,
+            interactive: false
+          }).addTo(map)
+        };
+        trails.set(trackerId, trail);
+      } else {
+        trail.line.setStyle({ color });
+      }
+      return trail;
+    }
+
+    function replaceLiveTrail(trackerId, color, positions) {
+      const trail = ensureTrail(trackerId, color);
+      const recentPositions = positions.slice(-maxLiveTrailPoints);
+      trail.points = recentPositions.map((position) => [
+        position.latitude,
+        position.longitude
+      ]);
+      trail.lastId = recentPositions.length === 0
+        ? null
+        : recentPositions[recentPositions.length - 1].id;
+      trail.line.setLatLngs(trail.points);
+    }
+
+    function appendLiveTrail(tracker) {
+      const trail = ensureTrail(tracker.trackerId, trackerColor(tracker.color));
+      if (trail.lastId === tracker.id) return;
+
+      trail.lastId = tracker.id;
+      trail.points.push([tracker.latitude, tracker.longitude]);
+      if (trail.points.length > maxLiveTrailPoints) {
+        trail.points.splice(0, trail.points.length - maxLiveTrailPoints);
+      }
+      trail.line.setLatLngs(trail.points);
+    }
+
     function updateTracker(tracker) {
       const point = [tracker.latitude, tracker.longitude];
       const color = trackerColor(tracker.color);
+      appendLiveTrail(tracker);
       let layer = layers.get(tracker.trackerId);
       if (!layer) {
         layer = L.circleMarker(point, {
@@ -109,6 +159,41 @@
         layer.setStyle({ fillColor: color });
       }
       layer.bringToFront();
+    }
+
+    async function loadTodayTrails() {
+      const from = new Date();
+      from.setHours(0, 0, 0, 0);
+      const to = new Date(from);
+      to.setDate(to.getDate() + 1);
+      const url = new URL(`${serverBaseUrl}/api/locations/history`);
+      url.searchParams.set('from', from.toISOString());
+      url.searchParams.set('to', to.toISOString());
+      url.searchParams.set('limit', '5000');
+
+      try {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          headers: {
+            'X-Reader-Token': CatTrackerConfig.getReaderApiToken()
+          }
+        });
+        if (!response.ok) return;
+
+        const positions = await response.json();
+        const positionsByTracker = new Map();
+        positions.forEach((position) => {
+          const entries = positionsByTracker.get(position.trackerId) || [];
+          entries.push(position);
+          positionsByTracker.set(position.trackerId, entries);
+        });
+        for (const [trackerId, entries] of positionsByTracker.entries()) {
+          const color = trackerColor(entries[entries.length - 1].color);
+          replaceLiveTrail(trackerId, color, entries);
+        }
+      } catch (_) {
+        // Current positions remain available if the optional trail request fails.
+      }
     }
 
     window.setPhoneLocation = function(
@@ -207,6 +292,7 @@
       }
     }
 
+    loadTodayTrails();
     refreshTrackers();
     setInterval(refreshTrackers, 3000);
   </script>

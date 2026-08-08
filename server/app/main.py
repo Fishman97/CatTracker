@@ -1,7 +1,7 @@
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
@@ -105,7 +105,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="CatTracker API",
-    version="1.1.0",
+    version="1.2.0",
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -191,6 +191,53 @@ def list_trackers() -> list[dict]:
             ) AS latest ON latest.latest_id = location.id
             ORDER BY location.tracker_id
             """
+        ).fetchall()
+
+    return [serialize_location(dict(row)) for row in rows]
+
+
+def utc_database_timestamp(value: datetime) -> str:
+    if value.tzinfo is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="History timestamps must include a timezone",
+        )
+    return (
+        value.astimezone(UTC)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+@app.get(
+    "/api/locations/history",
+    dependencies=[Depends(require_read_token)],
+)
+def daily_location_history(
+    from_time: Annotated[datetime, Query(alias="from")],
+    to_time: Annotated[datetime, Query(alias="to")],
+    limit: Annotated[int, Query(ge=1, le=100_000)] = 100_000,
+) -> list[dict]:
+    from_timestamp = utc_database_timestamp(from_time)
+    to_timestamp = utc_database_timestamp(to_time)
+    if to_timestamp <= from_timestamp:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="History end time must be after start time",
+        )
+
+    with database() as connection:
+        rows = connection.execute(
+            """
+            SELECT * FROM (
+                SELECT * FROM locations
+                WHERE received_at >= ? AND received_at < ?
+                ORDER BY id DESC
+                LIMIT ?
+            ) AS recent_locations
+            ORDER BY id ASC
+            """,
+            (from_timestamp, to_timestamp, limit),
         ).fetchall()
 
     return [serialize_location(dict(row)) for row in rows]

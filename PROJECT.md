@@ -65,6 +65,8 @@ device list or client-side color mapping.
   preserve subsequent user-controlled zoom and pan.
 - Show distinct, labeled map radii for phone GPS accuracy and the configured
   maximum tracker distance.
+- Draw thin firmware-colored live trails and provide an Android daily history
+  view that displays every tracker route for a selected local date.
 
 ### Non-Functional
 
