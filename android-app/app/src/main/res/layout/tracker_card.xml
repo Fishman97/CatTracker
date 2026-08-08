@@ -1,52 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="14dp"
     android:layout_marginTop="8dp"
     android:layout_marginEnd="14dp"
-    android:background="@drawable/card_background"
-    android:orientation="vertical">
+    android:background="@drawable/card_background">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
-        <View
-            android:id="@+id/trackerColorIndicator"
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/tracker_color_indicator" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/trackerColorIndicator"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/tracker_color_indicator" />
+
+            <TextView
+                android:id="@+id/trackerName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/ink"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/trackerState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Waiting"
+                android:textColor="@color/muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/trackerName"
-            android:layout_width="0dp"
+            android:id="@+id/trackerCoordinates"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/ink"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/trackerState"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Waiting"
+            android:layout_marginTop="8dp"
+            android:paddingEnd="32dp"
+            android:singleLine="true"
+            android:text="Position — · distance — · sat — · H —"
             android:textColor="@color/muted"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
-        android:id="@+id/trackerCoordinates"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:singleLine="true"
-        android:text="Position — · distance — · sat — · H —"
-        android:textColor="@color/muted"
-        android:textSize="11sp" />
-</LinearLayout>
+        android:id="@+id/trackerAlarmIndicator"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="bottom|end"
+        android:background="@drawable/tracker_alarm_indicator"
+        android:contentDescription="Tracker alarm"
+        android:gravity="center"
+        android:text="!"
+        android:textColor="@android:color/white"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

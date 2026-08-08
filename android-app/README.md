@@ -24,6 +24,7 @@ Wi-Fi network as the server.
   default of 20 metres.
 - Sounds an alarm when a tracker exceeds the configured distance from the phone
   GPS position.
+- Shows an exclamation mark on each tracker card currently causing an alarm.
 - Provides a persistent bell switch over the map to mute or enable alarm beeps
   without stopping monitoring or hiding visual warnings.
 - Routes alarm beeps through Android's media stream, so the media volume keys

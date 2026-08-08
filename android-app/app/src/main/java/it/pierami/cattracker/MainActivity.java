@@ -44,7 +44,6 @@ public final class MainActivity extends Activity {
     private Switch alarmSoundSwitch;
     private ImageView alarmSoundIcon;
     private TextView serverStatus;
-    private TextView alarmBanner;
     private TextView phoneGpsStatus;
     private LinearLayout trackersContainer;
     private TextView trackerEmptyState;
@@ -64,19 +63,22 @@ public final class MainActivity extends Activity {
         final TextView name;
         final TextView state;
         final TextView coordinates;
+        final TextView alarmIndicator;
 
         TrackerCardViews(
             View root,
             View colorIndicator,
             TextView name,
             TextView state,
-            TextView coordinates
+            TextView coordinates,
+            TextView alarmIndicator
         ) {
             this.root = root;
             this.colorIndicator = colorIndicator;
             this.name = name;
             this.state = state;
             this.coordinates = coordinates;
+            this.alarmIndicator = alarmIndicator;
         }
     }
 
@@ -105,7 +107,6 @@ public final class MainActivity extends Activity {
         alarmSoundSwitch = findViewById(R.id.alarmSoundSwitch);
         alarmSoundIcon = findViewById(R.id.alarmSoundIcon);
         serverStatus = findViewById(R.id.serverStatus);
-        alarmBanner = findViewById(R.id.alarmBanner);
         phoneGpsStatus = findViewById(R.id.phoneGpsStatus);
         trackersContainer = findViewById(R.id.trackersContainer);
         trackerEmptyState = findViewById(R.id.trackerEmptyState);
@@ -261,15 +262,8 @@ public final class MainActivity extends Activity {
             ));
         }
 
-        renderTrackerCards(snapshot.trackers);
+        renderTrackerCards(snapshot);
         focusPhoneOnMap(snapshot);
-
-        if (snapshot.alarmReasons.isEmpty()) {
-            alarmBanner.setVisibility(View.GONE);
-        } else {
-            alarmBanner.setText("ALARM\n" + String.join("\n", snapshot.alarmReasons));
-            alarmBanner.setVisibility(View.VISIBLE);
-        }
     }
 
     private void focusPhoneOnMap(MonitoringRepository.Snapshot snapshot) {
@@ -294,9 +288,8 @@ public final class MainActivity extends Activity {
         mapWebView.evaluateJavascript(script, null);
     }
 
-    private void renderTrackerCards(
-        List<MonitoringRepository.TrackerStatus> statuses
-    ) {
+    private void renderTrackerCards(MonitoringRepository.Snapshot snapshot) {
+        List<MonitoringRepository.TrackerStatus> statuses = snapshot.trackers;
         trackerEmptyState.setVisibility(statuses.isEmpty() ? View.VISIBLE : View.GONE);
 
         Set<String> activeNames = new HashSet<>();
@@ -314,7 +307,8 @@ public final class MainActivity extends Activity {
                     root.findViewById(R.id.trackerColorIndicator),
                     root.findViewById(R.id.trackerName),
                     root.findViewById(R.id.trackerState),
-                    root.findViewById(R.id.trackerCoordinates)
+                    root.findViewById(R.id.trackerCoordinates),
+                    root.findViewById(R.id.trackerAlarmIndicator)
                 );
                 views.name.setText(status.name);
                 trackerCards.put(status.name, views);
@@ -324,6 +318,9 @@ public final class MainActivity extends Activity {
                 views.colorIndicator,
                 status.data == null ? "#1E7457" : status.data.color
             );
+            boolean alarmActive = isTrackerAlarmActive(status, snapshot);
+            views.alarmIndicator.setVisibility(alarmActive ? View.VISIBLE : View.GONE);
+            views.alarmIndicator.setContentDescription("Alarm for " + status.name);
             renderTracker(status, views.state, views.coordinates);
         }
 
@@ -333,6 +330,23 @@ public final class MainActivity extends Activity {
                 trackersContainer.removeView(removed.root);
             }
         }
+    }
+
+    private boolean isTrackerAlarmActive(
+        MonitoringRepository.TrackerStatus status,
+        MonitoringRepository.Snapshot snapshot
+    ) {
+        if (status.stale) {
+            return true;
+        }
+
+        boolean phoneLocationIsPrecise = snapshot.phoneLatitude != null
+            && snapshot.phoneLongitude != null
+            && (snapshot.phoneAccuracyMeters == null
+                || snapshot.phoneAccuracyMeters <= AppConfig.MAX_PHONE_ACCURACY_METERS);
+        return phoneLocationIsPrecise
+            && status.distanceMeters != null
+            && status.distanceMeters > AppPreferences.getMaxDistanceMeters(this);
     }
 
     private static void applyTrackerColor(View indicator, String colorValue) {
