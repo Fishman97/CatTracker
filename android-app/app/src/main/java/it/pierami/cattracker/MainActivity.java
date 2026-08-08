@@ -289,12 +289,14 @@ public final class MainActivity extends Activity {
         float accuracy = snapshot.phoneAccuracyMeters == null
             ? 0.0f
             : snapshot.phoneAccuracyMeters;
+        float maxDistance = AppPreferences.getMaxDistanceMeters(this);
         String script = String.format(
             Locale.US,
-            "window.setPhoneLocation && window.setPhoneLocation(%.8f, %.8f, %.2f);",
+            "window.setPhoneLocation && window.setPhoneLocation(%.8f, %.8f, %.2f, %.2f);",
             snapshot.phoneLatitude,
             snapshot.phoneLongitude,
-            accuracy
+            accuracy,
+            maxDistance
         );
         mapWebView.evaluateJavascript(script, null);
     }

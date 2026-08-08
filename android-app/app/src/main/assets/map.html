@@ -25,15 +25,48 @@
     }
     .message.error { color: #9f3129; }
     .message[hidden] { display: none; }
+    .map-legend {
+      position: absolute;
+      z-index: 1000;
+      right: 9px;
+      bottom: 28px;
+      padding: 7px 9px;
+      border: 1px solid rgba(23, 35, 31, .14);
+      border-radius: 9px;
+      background: rgba(248, 244, 234, .92);
+      color: #17231f;
+      box-shadow: 0 3px 12px rgba(23, 35, 31, .12);
+      font-size: 11px;
+      line-height: 1.55;
+      pointer-events: none;
+    }
+    .map-legend[hidden] { display: none; }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .legend-line { width: 22px; border-top: 2px solid; }
+    .legend-line.accuracy { border-color: #17231f; border-top-style: dashed; }
+    .legend-line.limit { border-color: #1e7457; }
   </style>
 </head>
 <body>
   <div id="map"></div>
   <div id="message" class="message">Connecting to the map…</div>
+  <div id="map-legend" class="map-legend" hidden>
+    <div class="legend-row">
+      <span class="legend-line accuracy"></span>
+      <span id="accuracy-legend">GPS accuracy unavailable</span>
+    </div>
+    <div class="legend-row">
+      <span class="legend-line limit"></span>
+      <span id="limit-legend">Tracker limit</span>
+    </div>
+  </div>
   <script src="leaflet.js"></script>
   <script>
     const serverBaseUrl = CatTrackerConfig.getServerBaseUrl();
     const message = document.querySelector('#message');
+    const mapLegend = document.querySelector('#map-legend');
+    const accuracyLegend = document.querySelector('#accuracy-legend');
+    const limitLegend = document.querySelector('#limit-legend');
     const map = L.map('map', {
       zoomControl: true,
       maxZoom: 22
@@ -43,6 +76,7 @@
     let initialPhoneFocusDone = false;
     let phoneMarker = null;
     let phoneAccuracyCircle = null;
+    let phoneLimitCircle = null;
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxNativeZoom: 19,
@@ -73,11 +107,36 @@
         layer.setLatLng(point);
         layer.setStyle({ fillColor: color });
       }
+      layer.bringToFront();
     }
 
-    window.setPhoneLocation = function(latitude, longitude, accuracyMeters) {
+    window.setPhoneLocation = function(
+      latitude,
+      longitude,
+      accuracyMeters,
+      maxDistanceMeters
+    ) {
       const point = [latitude, longitude];
+      const accuracyRadius = Math.max(Number(accuracyMeters) || 0, 1);
+      const limitRadius = Math.max(Number(maxDistanceMeters) || 0, 1);
       if (!phoneMarker) {
+        phoneLimitCircle = L.circle(point, {
+          radius: limitRadius,
+          color: '#1e7457',
+          weight: 2,
+          fillColor: '#1e7457',
+          fillOpacity: .07,
+          interactive: false
+        }).addTo(map);
+        phoneAccuracyCircle = L.circle(point, {
+          radius: accuracyRadius,
+          color: '#17231f',
+          weight: 2,
+          dashArray: '5 5',
+          fillColor: '#17231f',
+          fillOpacity: .035,
+          interactive: false
+        }).addTo(map);
         phoneMarker = L.circleMarker(point, {
           radius: 9,
           color: '#ffffff',
@@ -85,19 +144,21 @@
           fillColor: '#17231f',
           fillOpacity: 1
         }).addTo(map);
-        phoneAccuracyCircle = L.circle(point, {
-          radius: Math.max(accuracyMeters, 1),
-          color: '#17231f',
-          weight: 1,
-          fillColor: '#17231f',
-          fillOpacity: .09
-        }).addTo(map);
       } else {
         phoneMarker.setLatLng(point);
+        phoneLimitCircle
+          .setLatLng(point)
+          .setRadius(limitRadius);
         phoneAccuracyCircle
           .setLatLng(point)
-          .setRadius(Math.max(accuracyMeters, 1));
+          .setRadius(accuracyRadius);
       }
+      phoneMarker.bringToFront();
+      accuracyLegend.textContent = Number(accuracyMeters) > 0
+        ? `GPS accuracy ±${Math.round(accuracyMeters)} m`
+        : 'GPS accuracy unavailable';
+      limitLegend.textContent = `Tracker limit ${Math.round(maxDistanceMeters)} m`;
+      mapLegend.hidden = false;
       if (!initialPhoneFocusDone) {
         map.setView(point, 18, { animate: true });
         initialPhoneFocusDone = true;
