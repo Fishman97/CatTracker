@@ -258,7 +258,7 @@ public final class MainActivity extends Activity {
             phoneGpsStatus.setText(
                 snapshot.monitoring
                     ? "Phone GPS: searching…"
-                    : "Phone GPS: enabled while monitoring"
+                    : "Phone GPS: off"
             );
         } else {
             phoneGpsStatus.setText(String.format(
