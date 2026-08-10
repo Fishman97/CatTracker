@@ -54,6 +54,7 @@ Li-Po; the battery may remain connected during normal programming and charging.
 | [`firmware/`](firmware/README.md) | Arduino firmware and a safe configuration example |
 | [`server/`](server/README.md) | FastAPI API, SQLite database, Docker setup, and web dashboard |
 | [`android-app/`](android-app/README.md) | Android map, live trackers, trails, history, and alarms |
+| [`3dPrintable/`](3dPrintable/) | Printable tracker enclosure (`Case.stl`) |
 
 ## Setup
 
