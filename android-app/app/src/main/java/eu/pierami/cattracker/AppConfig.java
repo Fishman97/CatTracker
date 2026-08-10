@@ -1,7 +1,7 @@
 package eu.pierami.cattracker;
 
 public final class AppConfig {
-    public static final String SERVER_BASE_URL = "http://192.168.1.100:8000";
+    public static final String SERVER_BASE_URL = AppSecrets.SERVER_BASE_URL;
     public static final long POLL_INTERVAL_MS = 3_000L;
     public static final int DEFAULT_STALE_ALARM_SECONDS = 10;
     public static final int MIN_STALE_ALARM_SECONDS = 3;

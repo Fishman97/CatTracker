@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ANDROID_SDK_ROOT_PATH="${ANDROID_SDK_ROOT:-/path/to/Android/sdk}"
+ANDROID_SDK_ROOT_PATH="${ANDROID_SDK_ROOT:-${HOME}/Library/Android/sdk}"
 ANDROID_BUILD_TOOLS="$ANDROID_SDK_ROOT_PATH/build-tools/36.1.0"
 ANDROID_PLATFORM_JAR="$ANDROID_SDK_ROOT_PATH/platforms/android-36/android.jar"
-ANDROID_DEBUG_KEYSTORE="/path/to/debug.keystore"
-ANDROID_BUILD_OUT="$(mktemp -d /private/tmp/cattracker-android-build.XXXXXX)"
+ANDROID_DEBUG_KEYSTORE="${HOME}/.android/debug.keystore"
+ANDROID_BUILD_OUT="$(mktemp -d "${TMPDIR:-/tmp}/cattracker-android-build.XXXXXX")"
 APK_DESTINATION="app/build/outputs/apk/debug/CatTracker-debug.apk"
 
 mkdir -p \

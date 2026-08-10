@@ -56,14 +56,7 @@ uncertain phone position would make distance alarms unreliable.
 
 ## Local server
 
-The server address is configured in:
-
-```text
-app/src/main/java/eu/pierami/cattracker/AppConfig.java
-```
-
-Reading tracker positions also requires the server's separate reader token.
-Copy the local example before building:
+Copy the local configuration example before building:
 
 ```bash
 cp \
@@ -71,10 +64,10 @@ cp \
   app/src/main/java/eu/pierami/cattracker/AppSecrets.java
 ```
 
-Then set `READER_API_TOKEN` in the generated `AppSecrets.java` to the same value
-as `READER_API_TOKEN` in `server/.env`. The generated Java file is ignored by
-Git and must never be committed. The write token used by tracker firmware is a
-different credential and is not included in the Android app.
+Set `SERVER_BASE_URL` to the server's local address and `READER_API_TOKEN` to
+the matching value in `server/.env`. The generated `AppSecrets.java` is ignored
+by Git and must never be committed. The write token used by tracker firmware is
+a different credential and is not included in the Android app.
 
 The Mac and phone must be connected to the same local network. The server
 container must be running, and the Mac must remain awake.

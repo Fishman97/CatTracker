@@ -69,3 +69,7 @@ Li-Po; the battery may remain connected during normal programming and charging.
 The server deliberately uses separate tokens: firmware may only submit
 positions, while the app and dashboard may only read them. Real Wi-Fi
 credentials, URLs, and tokens are excluded from Git; never commit them.
+
+## License
+
+CatTracker is available under the [MIT License](LICENSE).
