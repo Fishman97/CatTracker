@@ -1,110 +1,70 @@
 # CatTracker
 
-CatTracker is a local GPS monitoring system for wearable trackers built around
-the Seeed Studio XIAO ESP32C3 and the Grove GPS Air530Z. Each tracker reads its
-GNSS position, sends it over 2.4 GHz Wi-Fi to a lightweight local server, and
-can be monitored from a web dashboard or an Android app.
+CatTracker is a local GPS monitoring system for wearable pet trackers. A Seeed
+Studio XIAO ESP32C3 reads an Air530Z GNSS module and sends positions over 2.4
+GHz Wi-Fi to a lightweight server, viewable from the web dashboard or Android
+app.
 
-## Main components
+## Hardware
 
-Each tracker uses the following main parts:
+Each tracker requires:
 
 | Quantity | Component | Purpose |
 | --- | --- | --- |
-| 1 | Seeed Studio XIAO ESP32C3 with included 2.4 GHz U.FL antenna | Runs the firmware, provides the Wi-Fi/Bluetooth radio link, and includes Li-Po charging support |
-| 1 | Grove GPS Air530Z with GNSS antenna | Provides latitude, longitude, time, satellite count, and HDOP |
-| 1 | 3.7 V Li-Po battery, approximately 650 mAh | Powers the tracker while it is worn |
+| 1 | Seeed Studio XIAO ESP32C3 with included 2.4 GHz U.FL antenna | Firmware, Wi-Fi, and Li-Po charging |
+| 1 | Grove GPS Air530Z with GNSS antenna | Position, time, satellites, and HDOP |
+| 1 | 3.7 V single-cell Li-Po battery, about 650 mAh | Portable power |
 
-Two complete trackers therefore require two of each component. Short wires,
-matching battery connectors, heat-shrink tubing, and a suitable enclosure are
-also required for final assembly.
+You also need short wires, a matching battery connector, insulation, strain
+relief, and an enclosure. Two trackers require two of each main component.
 
 ## Wiring
 
-### GPS to XIAO
-
-The Grove GPS communicates with the XIAO through a UART connection. TX and RX
-must be crossed: the GPS transmitter connects to the XIAO receiver, and the GPS
-receiver connects to the XIAO transmitter.
-
-| Grove GPS wire | GPS function | XIAO ESP32C3 connection |
-| --- | --- | --- |
-| Red | VCC | `3V3` |
-| Black | Ground | `GND` |
-| Yellow | GPS TX | `D7` / ESP32 RX |
-| White | GPS RX | `D6` / ESP32 TX |
-
-```text
-Grove GPS Air530Z                    XIAO ESP32C3
-
-Red    VCC  ---------------------->  3V3
-Black  GND  ---------------------->  GND
-Yellow TX   ---------------------->  D7 (RX)
-White  RX   <----------------------  D6 (TX)
-```
-
-These pin assignments match the firmware constants in
-`firmware/sketch_aug3a/sketch_aug3a.ino`. A common ground connection is
-required for the UART link to work reliably.
-
-### Battery to XIAO
-
-The 3.7 V single-cell Li-Po battery connects to the two battery pads on the
-underside of the XIAO:
-
-| Battery lead | XIAO connection |
+| From | To XIAO ESP32C3 |
 | --- | --- |
-| Red, positive | `BAT+` |
-| Black, negative | `BAT-` |
+| GPS red (`VCC`) | `3V3` |
+| GPS black (`GND`) | `GND` |
+| GPS yellow (`TX`) | `D7` / RX |
+| GPS white (`RX`) | `D6` / TX |
+| Battery red (`+`) | `BAT+` |
+| Battery black (`-`) | `BAT-` |
 
-A matching two-wire JST-RCY connector can be placed between the battery and
-the XIAO. Unplugging this connector completely powers the tracker off and
-avoids the need for a separate switch. The XIAO buttons are reset and boot
-buttons; they are not power switches.
+GPS TX and RX are crossed because each transmitter connects to the other
+device's receiver. The pin assignments match the supplied firmware.
 
-The XIAO USB-C port is used to upload firmware and charge the connected
-single-cell Li-Po battery. The battery may remain connected during normal USB
-programming and charging.
+A two-wire JST-RCY connector may be placed between the battery and XIAO and
+unplugged to turn the tracker off. The onboard buttons are reset and boot
+controls, not power switches. USB-C programs the XIAO and charges the connected
+Li-Po; the battery may remain connected during normal programming and charging.
 
-### Antennas
+### Assembly and safety
 
-- Attach the 2.4 GHz Wi-Fi antenna to the XIAO U.FL connector.
-- Attach the GNSS antenna to the antenna connector on the Grove GPS board.
-- Keep both antenna elements away from the battery, large metal parts, and
-  bundled wires when arranging the enclosure.
-- Place the active face of the GNSS antenna toward the sky when the tracker is
-  worn. The thin coaxial cable is the feed line; the wider antenna element at
-  its end is the main receiving surface.
+- Connect the Wi-Fi and GNSS antennas before final assembly.
+- Point the GNSS antenna's wider active face toward the sky; its thin cable is
+  only the feed line.
+- Keep antennas away from the battery, metal parts, and bundled wires.
+- Disconnect the battery before soldering and verify polarity with a multimeter.
+- Connect the raw Li-Po only to `BAT+` and `BAT-`, never to `3V3`, `5V`, or GPS
+  VCC. Insulate joints and add strain relief.
 
-### Electrical safety
+## Software
 
-- Disconnect the battery before soldering or changing any connection.
-- Verify polarity with a multimeter instead of relying only on wire colours.
-- Never connect the raw Li-Po battery to `3V3`, `5V`, or the GPS VCC pin. A
-  charged Li-Po can reach approximately 4.2 V and must use `BAT+` and `BAT-`.
-- Insulate every solder joint and add strain relief so movement cannot pull a
-  pad from the circuit board or short adjacent contacts.
+| Directory | Contents |
+| --- | --- |
+| [`firmware/`](firmware/README.md) | Arduino firmware and a safe configuration example |
+| [`server/`](server/README.md) | FastAPI API, SQLite database, Docker setup, and web dashboard |
+| [`android-app/`](android-app/README.md) | Android map, live trackers, trails, history, and alarms |
 
-## Repository layout
+## Setup
 
-- `firmware/`: shared Arduino firmware and a safe configuration example;
-- `server/`: FastAPI API, SQLite database, and web dashboard, packaged with
-  Docker;
-- `android-app/`: Android application that dynamically displays every tracker
-  returned by the server, draws live and daily route history, and warns about
-  stale or distant positions.
+1. Copy `firmware/TrackerExample/TrackerExample.ino` into a new folder, keeping
+   the folder and `.ino` filename identical. Set the tracker ID, color, Wi-Fi
+   credentials, server URL, and tracker write token.
+2. Configure and start the server by following the [server guide](server/README.md).
+   The trackers, server, and phone must be reachable on the same local network.
+3. Configure the server URL and reader token in the Android app, then build and
+   install it using the [Android guide](android-app/README.md).
 
-Real tracker configurations contain a Wi-Fi SSID, Wi-Fi password, server URL,
-API token, and firmware-defined display color, so they are excluded from Git.
-To create one, copy
-`firmware/TrackerExample/TrackerExample.ino`, give the folder and `.ino` file
-the same new name, and replace the example values.
-
-The display color travels with every position update. Both clients use it for
-the tracker's card legend and map marker instead of assigning colors locally.
-
-The server uses separate write and read tokens. Tracker firmware receives only
-the write token, while the Android app and browser dashboard receive only the
-reader token. Local files containing either credential are excluded from Git.
-
-See the README in each project directory for setup and usage instructions.
+The server deliberately uses separate tokens: firmware may only submit
+positions, while the app and dashboard may only read them. Real Wi-Fi
+credentials, URLs, and tokens are excluded from Git; never commit them.
