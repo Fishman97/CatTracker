@@ -11,10 +11,9 @@ Each tracker uses the following main parts:
 
 | Quantity | Component | Purpose |
 | --- | --- | --- |
-| 1 | Seeed Studio XIAO ESP32C3 | Runs the firmware, connects to Wi-Fi, and includes Li-Po charging support |
+| 1 | Seeed Studio XIAO ESP32C3 with included 2.4 GHz U.FL antenna | Runs the firmware, provides the Wi-Fi/Bluetooth radio link, and includes Li-Po charging support |
 | 1 | Grove GPS Air530Z with GNSS antenna | Provides latitude, longitude, time, satellite count, and HDOP |
 | 1 | 3.7 V Li-Po battery, approximately 650 mAh | Powers the tracker while it is worn |
-| 1 | 2.4 GHz U.FL antenna | Provides the XIAO Wi-Fi/Bluetooth radio link |
 
 Two complete trackers therefore require two of each component. Short wires,
 matching battery connectors, heat-shrink tubing, and a suitable enclosure are
