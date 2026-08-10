@@ -5,6 +5,8 @@ Studio XIAO ESP32C3 reads an Air530Z GNSS module and sends positions over 2.4
 GHz Wi-Fi to a lightweight server, viewable from the web dashboard or Android
 app.
 
+![CatTracker hardware, wearable tracker, and Android monitoring app](docs/images/cattracker-overview.webp)
+
 ## Hardware
 
 Each tracker requires:
