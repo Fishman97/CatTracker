@@ -1,3 +1,5 @@
+name: cat-tracker
+
 services:
   api:
     build: .
