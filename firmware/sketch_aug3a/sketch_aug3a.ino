@@ -2,6 +2,7 @@
 #include <HTTPClient.h>
 #include <TinyGPSPlus.h>
 #include <WiFi.h>
+#include <string_view>
 
 constexpr int GPS_RX_PIN = D7;  // Connected to the yellow GPS TX wire
 constexpr int GPS_TX_PIN = D6;  // Connected to the white GPS RX wire
@@ -44,6 +45,14 @@ constexpr char WIFI_PASSWORD[] = CAT_WIFI_PASSWORD;
 constexpr char SERVER_URL[] = CAT_SERVER_URL;
 constexpr char TRACKER_API_TOKEN[] = CAT_TRACKER_API_TOKEN;
 
+#ifdef CAT_TLS_ROOT_CA
+constexpr char ROOT_CA[] = CAT_TLS_ROOT_CA;
+static_assert(sizeof(ROOT_CA) > 1, "Provide a PEM root certificate for HTTPS");
+static_assert(std::string_view(SERVER_URL).substr(0, 8) == "https://", "TLS requires an HTTPS URL");
+#else
+static_assert(std::string_view(SERVER_URL).substr(0, 7) == "http://", "Define CAT_TLS_ROOT_CA for HTTPS");
+#endif
+
 HardwareSerial gpsSerial(1);
 TinyGPSPlus gps;
 
@@ -67,6 +76,9 @@ void handleWifi() {
 
   if (currentStatus != previousWifiStatus) {
     if (currentStatus == WL_CONNECTED) {
+#ifdef CAT_TLS_ROOT_CA
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+#endif
       Serial.print("[WiFi] Connected. IP: ");
       Serial.print(WiFi.localIP());
       Serial.print(" | RSSI: ");
@@ -189,7 +201,12 @@ void uploadPosition(const String& payload) {
   http.setConnectTimeout(HTTP_TIMEOUT_MS);
   http.setTimeout(HTTP_TIMEOUT_MS);
 
-  if (!http.begin(SERVER_URL)) {
+#ifdef CAT_TLS_ROOT_CA
+  const bool initialized = http.begin(SERVER_URL, ROOT_CA);
+#else
+  const bool initialized = http.begin(SERVER_URL);
+#endif
+  if (!initialized) {
     Serial.println("[Server] Could not initialize the HTTP request.");
     return;
   }

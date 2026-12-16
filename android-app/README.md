@@ -1,7 +1,6 @@
 # CatTracker Android
 
-Local Android application for monitoring any number of trackers on the same
-Wi-Fi network as the server.
+Android application for monitoring trackers over a local network or a remote HTTPS connection.
 
 The Android application ID is `eu.pierami.cattracker`.
 
@@ -54,7 +53,7 @@ reports a GPS accuracy of 25 metres or better. Stale updates are always checked.
 The accuracy threshold is intentionally not unlimited: accepting a highly
 uncertain phone position would make distance alarms unreliable.
 
-## Local server
+## Server configuration
 
 Copy the local configuration example before building:
 
@@ -64,13 +63,9 @@ cp \
   app/src/main/java/eu/pierami/cattracker/AppSecrets.java
 ```
 
-Set `SERVER_BASE_URL` to the server's local address and `READER_API_TOKEN` to
-the matching value in `server/.env`. The generated `AppSecrets.java` is ignored
-by Git and must never be committed. The write token used by tracker firmware is
-a different credential and is not included in the Android app.
+Set `SERVER_BASE_URL` to the final base URL without a trailing slash, for example `https://tracker.example.org:8443/cattracker` for a [remote server](../server/README.md#remote-https-access). The app appends the API paths and rejects redirects carrying credentials. Use HTTP only on a trusted LAN.
 
-The Mac and phone must be connected to the same local network. The server
-container must be running, and the Mac must remain awake.
+Set `READER_API_TOKEN` to the server's reader token. Keep the ignored `AppSecrets.java` and the built APK private. Never include the tracker write token in the app. Rebuild and reinstall after changing the URL or token.
 
 ## Build
 
@@ -86,8 +81,4 @@ This workspace also provides a lightweight local build script:
 ./build-debug-apk.sh
 ```
 
-The generated APK is written to:
-
-```text
-app/build/outputs/apk/debug/CatTracker-debug.apk
-```
+Gradle writes `app/build/outputs/apk/debug/app-debug.apk`. The lightweight script writes `app/build/outputs/apk/debug/CatTracker-debug.apk`.

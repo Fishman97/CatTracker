@@ -6,7 +6,7 @@ services:
     container_name: cat-tracker-api
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${CATTRACKER_LISTEN:-8000}:8000"
     environment:
       DATABASE_PATH: /data/cat_tracker.db
       TRACKER_API_TOKEN: ${TRACKER_API_TOKEN}

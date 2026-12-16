@@ -26,6 +26,7 @@ public final class TrackerApiClient {
         connection.setConnectTimeout(2_500);
         connection.setReadTimeout(2_500);
         connection.setUseCaches(false);
+        connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty(
             "X-Reader-Token",
             AppSecrets.READER_API_TOKEN
