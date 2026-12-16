@@ -2,9 +2,7 @@
 
 ## Overview
 
-CatTracker is a self-hosted local GPS monitoring system for two or more wearable
-cat trackers. ESP32-C3 devices publish GNSS positions over Wi-Fi to a local
-server, which exposes the latest data to a browser dashboard and Android app.
+CatTracker is a self-hosted GPS monitoring system for wearable cat trackers. ESP32-C3 devices publish GNSS positions over Wi-Fi to a server on the LAN or behind an HTTPS reverse proxy. The Android app can monitor them from another network.
 
 ## Problem
 
@@ -24,7 +22,7 @@ inexpensive, repairable hardware and locally owned data.
 ## Non-Goals
 
 - Cellular or LoRa connectivity.
-- Internet-facing production hosting or fleet-scale device management.
+- Public dashboards, anonymous location access or fleet-scale device management.
 - Guaranteed animal recovery or safety-critical location accuracy.
 
 ## Technical Design
@@ -32,7 +30,7 @@ inexpensive, repairable hardware and locally owned data.
 ### Technology Stack
 
 - Arduino firmware for Seeed Studio XIAO ESP32C3 and Grove Air530Z GNSS.
-- FastAPI and SQLite server packaged with Docker Compose.
+- FastAPI and SQLite server with optional Docker Compose packaging.
 - Native Android application in Java with application ID
   `eu.pierami.cattracker` and a Leaflet/OpenStreetMap WebView.
 
@@ -76,7 +74,7 @@ device list or client-side color mapping.
 
 ### Non-Functional
 
-- Operate on a local network without subscriptions or port forwarding.
+- Support standalone LAN operation and authenticated access over HTTPS across networks without requiring a source IP allowlist.
 - Preserve SQLite data across container rebuilds.
 - Keep real Wi-Fi credentials, API tokens, and device-specific firmware untracked.
 - Prevent a compromised reader credential from authorizing false location writes.
@@ -84,8 +82,8 @@ device list or client-side color mapping.
 
 ## Constraints
 
-- Trackers, phone, and server must be reachable through the same local network.
+- Remote clients use a stable HTTPS hostname. The proxy exposes only position uploads, latest tracker readings and daily history. The backend stays private.
 - GNSS and distance accuracy depend on antenna placement and reception conditions.
 - Distance alarms require phone location accuracy of 25 metres or better to
   limit false positives.
-- The local server requires Docker and must remain running and awake while tracking.
+- The server must remain running and awake while tracking. Remote uploads require internet access and a trusted root certificate on each device.

@@ -1,9 +1,6 @@
 # CatTracker
 
-CatTracker is a local GPS monitoring system for wearable pet trackers. A Seeed
-Studio XIAO ESP32C3 reads an Air530Z GNSS module and sends positions over 2.4
-GHz Wi-Fi to a lightweight server, viewable from the web dashboard or Android
-app.
+CatTracker is a self-hosted GPS monitoring system for wearable pet trackers. A Seeed Studio XIAO ESP32C3 reads an Air530Z GNSS module and sends positions over 2.4 GHz Wi-Fi to a lightweight server. Use the web dashboard locally or the Android app locally or over HTTPS.
 
 ![CatTracker hardware, wearable tracker, and Android monitoring app](docs/images/cattracker-overview.webp)
 
@@ -60,13 +57,9 @@ Li-Po; the battery may remain connected during normal programming and charging.
 
 ## Setup
 
-1. Copy `firmware/TrackerExample/TrackerExample.ino` into a new folder, keeping
-   the folder and `.ino` filename identical. Set the tracker ID, color, Wi-Fi
-   credentials, server URL, and tracker write token.
-2. Configure and start the server by following the [server guide](server/README.md).
-   The trackers, server, and phone must be reachable on the same local network.
-3. Configure the server URL and reader token in the Android app, then build and
-   install it using the [Android guide](android-app/README.md).
+1. Follow the [server guide](server/README.md) to start the API and choose LAN or remote HTTPS access.
+2. Configure and upload each [tracker sketch](firmware/README.md) with its Wi-Fi credentials, server URL, write token and, for HTTPS, trusted root certificate.
+3. Configure the base URL and reader token, then build and install the app using the [Android guide](android-app/README.md).
 
 The server deliberately uses separate tokens: firmware may only submit
 positions, while the app and dashboard may only read them. Real Wi-Fi

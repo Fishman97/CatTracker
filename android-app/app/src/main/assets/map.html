@@ -241,6 +241,7 @@
       try {
         const response = await fetch(url, {
           cache: 'no-store',
+          redirect: 'error',
           headers: {
             'X-Reader-Token': CatTrackerConfig.getReaderApiToken()
           }
@@ -376,6 +377,7 @@
       try {
         const response = await fetch(`${serverBaseUrl}/api/trackers`, {
           cache: 'no-store',
+          redirect: 'error',
           headers: {
             'X-Reader-Token': CatTrackerConfig.getReaderApiToken()
           }

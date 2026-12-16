@@ -7,6 +7,7 @@ ANDROID_PLATFORM_JAR="$ANDROID_SDK_ROOT_PATH/platforms/android-36/android.jar"
 ANDROID_DEBUG_KEYSTORE="${HOME}/.android/debug.keystore"
 ANDROID_BUILD_OUT="$(mktemp -d "${TMPDIR:-/tmp}/cattracker-android-build.XXXXXX")"
 APK_DESTINATION="app/build/outputs/apk/debug/CatTracker-debug.apk"
+trap 'rm -r "$ANDROID_BUILD_OUT"' EXIT
 
 mkdir -p \
     "$ANDROID_BUILD_OUT/compiled" \
@@ -19,16 +20,19 @@ mkdir -p \
     --dir app/src/main/res \
     -o "$ANDROID_BUILD_OUT/compiled/resources.zip"
 
+# Gradle supplies the namespace automatically, standalone aapt2 needs it in the manifest.
+sed 's/<manifest /<manifest package="eu.pierami.cattracker" /' app/src/main/AndroidManifest.xml > "$ANDROID_BUILD_OUT/AndroidManifest.xml"
+
 "$ANDROID_BUILD_TOOLS/aapt2" link \
     -o "$ANDROID_BUILD_OUT/app-unsigned.apk" \
     -I "$ANDROID_PLATFORM_JAR" \
-    --manifest app/src/main/AndroidManifest.xml \
+    --manifest "$ANDROID_BUILD_OUT/AndroidManifest.xml" \
     --java "$ANDROID_BUILD_OUT/gen" \
     -A app/src/main/assets \
     --min-sdk-version 26 \
     --target-sdk-version 36 \
-    --version-code 32 \
-    --version-name 1.31 \
+    --version-code 33 \
+    --version-name 1.32 \
     "$ANDROID_BUILD_OUT/compiled/resources.zip"
 
 find app/src/main/java "$ANDROID_BUILD_OUT/gen" -name '*.java' -print0 \

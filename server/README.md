@@ -1,4 +1,4 @@
-# CatTracker local server
+# CatTracker server
 
 Lightweight HTTP API built with FastAPI and SQLite. The database is created
 automatically at `data/cat_tracker.db` and remains persistent when the
@@ -52,7 +52,7 @@ Writing positions requires this header:
 X-Tracker-Token: replace-with-the-configured-token
 ```
 
-Every `/api/trackers` read endpoint requires the separate reader header:
+All tracker reads and daily history requests require the separate reader header.
 
 ```text
 X-Reader-Token: replace-with-the-configured-reader-token
@@ -106,3 +106,19 @@ docker compose down
 Avoid `docker compose down -v`. The current database is stored in
 `server/data`, but that command can be confused with configurations that use
 Docker-managed volumes.
+
+## Remote HTTPS access
+
+Keep the API private. With Compose, set `CATTRACKER_LISTEN=127.0.0.1:8000` in the local environment file before starting. The default remains port 8000 on all interfaces for LAN use. Alternatively, install `requirements.txt` in a dedicated Python 3.13 environment and run `uvicorn app.main:app --host 127.0.0.1 --port 8000` from the server directory with both tokens and an absolute persistent `DATABASE_PATH` in the service environment.
+
+Terminate TLS on a reverse proxy with a valid certificate for the dynamic DNS hostname. For a base URL such as `https://tracker.example.org:8443/cattracker`, match only the following methods and paths, remove the prefix, preserve query strings and forward the token headers to the private API.
+
+| Method | External path | Token |
+| --- | --- | --- |
+| GET | `/cattracker/api/trackers` | Reader |
+| GET | `/cattracker/api/locations/history` | Reader |
+| POST | `/cattracker/api/locations` | Tracker |
+
+Use independent random tokens. These routes need no IP allowlist. Keep the dashboard, interactive docs and other endpoints private. Avoid logging token headers and redirecting authenticated requests. Verify that missing and wrong-role tokens return 401 and an authenticated reader can load both endpoints from another network.
+
+When moving an existing installation, use SQLite's backup API to take a consistent snapshot, transfer it securely and compare integrity and row counts before switching clients. Keep the original until the new server and clients are verified.
