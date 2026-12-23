@@ -88,6 +88,21 @@ function trackerState(tracker, now) {
   return ["unknown", "Unknown · No recent update"];
 }
 
+function scheduleExpiry(card, tracker, now, state) {
+  if (state !== "waiting" && state !== "active") return;
+  const marked = typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt;
+  const reference = marked ? Date.parse(tracker.lastSeenAt) : Date.parse(tracker.receivedAt) - tracker.locationAgeMs;
+  const deadline = reference + STALE_AFTER_MS + 1;
+  setTimeout(() => {
+    if (!card.isConnected || !card.classList.contains(state)) return;
+    const [expired, label] = trackerState(tracker, deadline);
+    card.className = `tracker-card ${expired}`;
+    card.querySelector(".freshness").textContent = label;
+    card.querySelector(".speed").hidden = true;
+    card.querySelector(".metrics").hidden = true;
+  }, Math.max(0, deadline - now));
+}
+
 function formatArrivalTime(timestamp) {
   if (!timestamp) {
     return "unknown date";
@@ -197,7 +212,8 @@ function fitAllTrackers() {
 
 function createTrackerCard(tracker, transitMs) {
   const color = trackerColor(tracker.color);
-  const [state, label] = trackerState(tracker, snapshotTime(tracker, transitMs));
+  const now = snapshotTime(tracker, transitMs);
+  const [state, label] = trackerState(tracker, now);
   const arrivalTime = formatArrivalTime(tracker.receivedAt);
   const card = document.createElement("article");
   card.className = `tracker-card ${state}`;
@@ -244,6 +260,7 @@ function createTrackerCard(tracker, transitMs) {
     </div>
   `;
 
+  scheduleExpiry(card, tracker, now, state);
   const focusTracker = () => {
     const item = mapItems.get(tracker.trackerId);
     if (item) {

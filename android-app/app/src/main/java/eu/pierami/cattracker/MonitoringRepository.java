@@ -122,14 +122,14 @@ public final class MonitoringRepository {
             return;
         }
 
-        long nowEpochMs = System.currentTimeMillis();
+        long elapsedMs = android.os.SystemClock.elapsedRealtime();
         List<TrackerStatus> statuses = new ArrayList<>();
         for (TrackerData tracker : discoveredTrackers) {
             if (tracker.trackerId == null || tracker.trackerId.trim().isEmpty()) {
                 continue;
             }
 
-            long updateAgeMs = tracker.updateAge(nowEpochMs);
+            long updateAgeMs = tracker.updateAge(elapsedMs);
             statuses.add(new TrackerStatus(
                 tracker.trackerId.trim(),
                 tracker,

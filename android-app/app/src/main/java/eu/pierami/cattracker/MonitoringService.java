@@ -281,12 +281,11 @@ public final class MonitoringService extends Service implements LocationListener
         Long lastNewData = lastNewDataElapsed.get(trackerKey);
         long reference = lastNewData == null ? monitoringStartedElapsed : lastNewData;
         long updateAge = Math.max(0L, now - reference);
-        long nowMs = System.currentTimeMillis();
         if (data != null) {
-            updateAge = Math.max(updateAge, data.updateAge(nowMs));
+            updateAge = Math.max(updateAge, data.updateAge(now));
         }
         boolean stale = updateAge > AppPreferences.getStaleAlarmMilliseconds(this);
-        Float distance = data != null && data.stateAt(nowMs) == TrackerData.State.ACTIVE ? calculateDistance(data) : null;
+        Float distance = serverConnected && data != null && data.stateAt(now) == TrackerData.State.ACTIVE ? calculateDistance(data) : null;
 
         boolean precise = phoneLocation != null && (!phoneLocation.hasAccuracy() || phoneLocation.getAccuracy() <= AppConfig.MAX_PHONE_ACCURACY_METERS);
         boolean distanceAlarm = data != null && AppPreferences.distanceAlarm(this, trackerKey, data.id, precise ? distance : null);

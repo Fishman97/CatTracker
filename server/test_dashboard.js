@@ -40,3 +40,19 @@ test("serialize polls and count delayed replies toward expiration", async () => 
   assert.equal(context.trackerState({ ...report, ...point, gpsFix: true }, 13000)[0], "active");
   assert.equal(context.trackerState(point, 16000)[0], "unknown");
 });
+
+test("waiting expires while the next response is pending", () => {
+  let expire;
+  const context = vm.createContext({ setTimeout: (callback, ms) => {
+    assert.equal(ms, 101);
+    expire = callback;
+  } });
+  vm.runInContext(code.slice(0, code.indexOf("const DEFAULT_CENTER")), context);
+  vm.runInContext(code.slice(code.indexOf("function snapshotTime"), code.indexOf("function formatArrivalTime")), context);
+  const label = {};
+  const card = { isConnected: true, classList: { contains: state => state === "waiting" }, querySelector: () => label };
+  context.scheduleExpiry(card, { gpsFix: false, lastSeenAt: new Date(0).toISOString() }, 14900, "waiting");
+  expire();
+  assert.equal(card.className, "tracker-card offline");
+  assert.equal(label.textContent, "Offline");
+});

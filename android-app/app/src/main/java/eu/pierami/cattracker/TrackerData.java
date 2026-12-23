@@ -57,7 +57,7 @@ public final class TrackerData {
         this.lastSeen = lastSeen;
         this.firstSeen = firstSeen;
         // Count the full round trip so delayed responses cannot extend freshness.
-        this.serverOffsetMs = serverTime == null ? 0 : serverTime.toEpochMilli() - requestStartedMs;
+        this.serverOffsetMs = serverTime.toEpochMilli() - requestStartedMs;
         this.locationAgeMs = locationAgeMs;
     }
 
@@ -70,20 +70,27 @@ public final class TrackerData {
         return reference == null ? 0L : Math.max(0L, now + serverOffsetMs - reference.toEpochMilli());
     }
 
+    public long expiresIn(long elapsedMs) {
+        boolean marked = gpsFix != null && lastSeen != null;
+        Instant reference = marked ? lastSeen : receivedAt;
+        if (reference == null) return 0L;
+        long age = elapsedMs + serverOffsetMs - reference.toEpochMilli();
+        return TIMEOUT_MS + 1 - age - (marked ? 0 : locationAgeMs);
+    }
+
     public State stateAt(long now) {
         long serverNow = now + serverOffsetMs;
         boolean hasPresence = gpsFix != null && lastSeen != null;
         if (hasPresence) {
             long age = serverNow - lastSeen.toEpochMilli();
             if (age < 0) return State.UNKNOWN;
-            if (age > TIMEOUT_MS) return State.OFFLINE;
+            if (expiresIn(now) <= 0) return State.OFFLINE;
             if (!gpsFix) return State.WAITING;
         }
         if (!hasPosition() || locationAgeMs < 0 || locationAgeMs >= 3000) return State.UNKNOWN;
         long age = serverNow - receivedAt.toEpochMilli();
         // Marked fixes already passed the firmware and API age gate. Both clocks
         // expire from receipt so a valid report cannot outlive its GPS status.
-        long fixAge = hasPresence ? age : age + locationAgeMs;
-        return age >= 0 && fixAge <= TIMEOUT_MS ? State.ACTIVE : State.UNKNOWN;
+        return age >= 0 && expiresIn(now) > 0 ? State.ACTIVE : State.UNKNOWN;
     }
 }

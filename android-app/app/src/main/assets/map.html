@@ -375,7 +375,7 @@
 
     async function refreshTrackers() {
       try {
-        const response = await fetch(`${serverBaseUrl}/api/trackers`, {
+        const response = await fetch(`${serverBaseUrl}/api/trackers?includePresence=true`, {
           cache: 'no-store',
           redirect: 'error',
           headers: {
@@ -384,7 +384,9 @@
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const receivedTrackers = await response.json();
+        const receivedTrackers = (await response.json()).filter((tracker) =>
+          Number.isFinite(tracker.latitude) && Number.isFinite(tracker.longitude) && tracker.receivedAt
+        );
         const trackers = receivedTrackers.filter((tracker) =>
           CatTrackerConfig.isTrackerVisible(tracker.trackerId, tracker.id)
         );

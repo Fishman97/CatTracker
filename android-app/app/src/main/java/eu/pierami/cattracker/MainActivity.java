@@ -526,7 +526,12 @@ public final class MainActivity extends Activity implements SensorEventListener 
         mapWebView.evaluateJavascript(script, null);
     }
 
+    private final Runnable expireCards = () -> renderTrackerCards(MonitoringRepository.getCurrent());
+
     private void renderTrackerCards(MonitoringRepository.Snapshot snapshot) {
+        trackersContainer.removeCallbacks(expireCards);
+        long nextExpiry = Long.MAX_VALUE;
+        long elapsedMs = android.os.SystemClock.elapsedRealtime();
         List<MonitoringRepository.TrackerStatus> statuses = snapshot.trackers;
 
         Set<String> activeNames = new HashSet<>();
@@ -588,8 +593,13 @@ public final class MainActivity extends Activity implements SensorEventListener 
             views.alarmIndicator.setVisibility(alarmActive ? View.VISIBLE : View.GONE);
             views.alarmIndicator.setContentDescription("Alarm for " + status.name);
             renderTracker(status, snapshot.serverConnected, views.state, views.coordinates);
+            if (snapshot.serverConnected && status.data != null) {
+                long remaining = status.data.expiresIn(elapsedMs);
+                if (remaining > 0) nextExpiry = Math.min(nextExpiry, remaining);
+            }
         }
 
+        if (nextExpiry != Long.MAX_VALUE) trackersContainer.postDelayed(expireCards, nextExpiry);
         for (String name : new ArrayList<>(trackerCards.keySet())) {
             if (!activeNames.contains(name)) {
                 TrackerCardViews removed = trackerCards.remove(name);
@@ -669,7 +679,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
             return;
         }
 
-        TrackerData.State state = serverConnected ? data.stateAt(System.currentTimeMillis()) : TrackerData.State.UNKNOWN;
+        TrackerData.State state = serverConnected ? data.stateAt(android.os.SystemClock.elapsedRealtime()) : TrackerData.State.UNKNOWN;
         switch (state) {
             case ACTIVE:
                 stateView.setText("GPS attivo · " + formatAge(status.updateAgeMs));
@@ -822,6 +832,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         stopTrackerDiscovery();
         stopHeadingUpdates();
         MonitoringRepository.removeListener(repositoryListener);
+        trackersContainer.removeCallbacks(expireCards);
         mapWebView.onPause();
         super.onPause();
     }
