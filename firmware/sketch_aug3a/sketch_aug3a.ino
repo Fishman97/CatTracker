@@ -55,6 +55,19 @@ static_assert(std::string_view(SERVER_URL).substr(0, 7) == "http://", "Define CA
 
 HardwareSerial gpsSerial(1);
 TinyGPSPlus gps;
+bool latestSentenceHasFix = false;
+
+// TinyGPS++ commits time on every checksummed RMC/GGA, but retains the
+// previous location on loss. Consume both update flags per sentence.
+void readGpsByte(char input) {
+  if (gps.encode(input) && gps.time.isUpdated()) {
+    latestSentenceHasFix = gps.location.isUpdated();
+    gps.time.value();
+    if (latestSentenceHasFix) {
+      gps.location.rawLat();
+    }
+  }
+}
 
 unsigned long lastPositionPrint = 0;
 unsigned long lastPositionUpload = 0;
@@ -265,14 +278,14 @@ void setup() {
 
 void loop() {
   while (gpsSerial.available()) {
-    gps.encode(gpsSerial.read());
+    readGpsByte(gpsSerial.read());
   }
 
   handleWifi();
 
   const unsigned long now = millis();
 
-  const bool hasFix = gps.location.isValid() && gps.location.age() < 3000;
+  const bool hasFix = latestSentenceHasFix && gps.location.isValid() && gps.location.age() < 3000;
   const bool shouldPrint = hasFix && now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
   const bool shouldUpload = WiFi.status() == WL_CONNECTED && now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
   if (shouldPrint || shouldUpload) {
@@ -292,7 +305,7 @@ void loop() {
 
     if (gps.charsProcessed() < 10) {
       Serial.println("[ERROR] No GPS data received: check TX, RX, 3V3, and GND.");
-    } else if (!gps.location.isValid() || gps.location.age() >= 3000) {
+    } else if (!hasFix) {
       Serial.print("[GPS] Data received, but there is no valid fix. Visible/used satellites: ");
       if (gps.satellites.isValid()) {
         Serial.println(gps.satellites.value());

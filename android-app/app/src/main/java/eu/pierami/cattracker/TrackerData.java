@@ -70,7 +70,8 @@ public final class TrackerData {
 
     public State stateAt(long now) {
         long serverNow = now + serverOffsetMs;
-        if (gpsFix != null && lastSeen != null) {
+        boolean hasPresence = gpsFix != null && lastSeen != null;
+        if (hasPresence) {
             long age = serverNow - lastSeen.toEpochMilli();
             if (age < 0) return State.UNKNOWN;
             if (age > TIMEOUT_MS) return State.OFFLINE;
@@ -78,6 +79,9 @@ public final class TrackerData {
         }
         if (!hasPosition() || locationAgeMs < 0 || locationAgeMs >= 3000) return State.UNKNOWN;
         long age = serverNow - receivedAt.toEpochMilli();
-        return age >= 0 && age + locationAgeMs <= TIMEOUT_MS ? State.ACTIVE : State.UNKNOWN;
+        // Marked fixes already passed the firmware and API age gate. Both clocks
+        // expire from receipt so a valid report cannot outlive its GPS status.
+        long fixAge = hasPresence ? age : age + locationAgeMs;
+        return age >= 0 && fixAge <= TIMEOUT_MS ? State.ACTIVE : State.UNKNOWN;
     }
 }

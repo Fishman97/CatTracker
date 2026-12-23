@@ -24,6 +24,7 @@ public final class PresenceTest {
         assert report(null, 20_000L, 100).stateAt(35_001) == TrackerData.State.UNKNOWN;
         assert report(null, 20_000L, 3000).stateAt(20_001) == TrackerData.State.UNKNOWN;
         assert report(null, 20_000L, 2000).stateAt(34_000) == TrackerData.State.UNKNOWN;
+        assert report(true, 20_000L, 2500).stateAt(33_000) == TrackerData.State.ACTIVE;
         assert report(true, null, 0).stateAt(20_001) == TrackerData.State.UNKNOWN;
     }
 }

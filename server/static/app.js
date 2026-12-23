@@ -72,11 +72,12 @@ function trackerState(tracker, now = Date.parse(tracker.serverTime || "") || Dat
     const age = now - Date.parse(timestamp);
     return age >= 0 && age + offset <= STALE_AFTER_MS;
   };
-  if (typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt) {
+  const hasPresence = typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt;
+  if (hasPresence) {
     if (!recent(tracker.lastSeenAt)) return ["offline", "Offline"];
     if (!tracker.gpsFix) return ["waiting", "Connected · Waiting for GPS"];
   }
-  if (tracker.locationAgeMs >= 0 && tracker.locationAgeMs < 3000 && recent(tracker.receivedAt, tracker.locationAgeMs)) {
+  if (tracker.locationAgeMs >= 0 && tracker.locationAgeMs < 3000 && recent(tracker.receivedAt, hasPresence ? 0 : tracker.locationAgeMs)) {
     return ["active", "GPS active"];
   }
   return ["unknown", "Unknown · No recent update"];
@@ -288,19 +289,28 @@ function setConnectionState(state, label) {
   serverStateLabel.textContent = label;
 }
 
+let pollGeneration = 0;
+let lastAppliedPoll = 0;
+
 async function refreshTrackers() {
+  const generation = ++pollGeneration;
   const token = readerToken();
   if (!token) {
     showAuthentication();
     return;
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch("/api/trackers?includePresence=true", {
+      signal: controller.signal,
       cache: "no-store",
       headers: { "X-Reader-Token": token },
     });
+    if (generation < lastAppliedPoll) return;
     if (response.status === 401) {
+      lastAppliedPoll = generation;
       sessionStorage.removeItem(READER_TOKEN_STORAGE_KEY);
       showAuthentication("The reader token is not valid.");
       return;
@@ -310,6 +320,8 @@ async function refreshTrackers() {
     }
 
     const trackers = await response.json();
+    if (generation < lastAppliedPoll) return;
+    lastAppliedPoll = generation;
     hideAuthentication();
     renderTrackers(trackers);
     errorMessage.hidden = true;
@@ -320,6 +332,8 @@ async function refreshTrackers() {
       second: "2-digit",
     }).format(new Date());
   } catch (error) {
+    if (generation < lastAppliedPoll) return;
+    lastAppliedPoll = generation;
     setConnectionState("offline", "Server unreachable");
     for (const card of trackerList.children) {
       card.className = "tracker-card unknown";
@@ -329,6 +343,8 @@ async function refreshTrackers() {
     }
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

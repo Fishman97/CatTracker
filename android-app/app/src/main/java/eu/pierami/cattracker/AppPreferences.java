@@ -109,7 +109,7 @@ public final class AppPreferences {
         if (!preferences.contains(preferenceKey)) {
             return true;
         }
-        if (preferences.getLong(preferenceKey, Long.MIN_VALUE) == currentRecordId) {
+        if (currentRecordId == 0L || preferences.getLong(preferenceKey, Long.MIN_VALUE) == currentRecordId) {
             return false;
         }
 
