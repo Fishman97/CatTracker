@@ -19,7 +19,7 @@ import java.util.List;
 public final class TrackerApiClient {
     public List<TrackerData> fetchTrackers() throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection) new URL(
-            AppConfig.SERVER_BASE_URL + "/api/trackers"
+            AppConfig.SERVER_BASE_URL + "/api/trackers?includePresence=true"
         ).openConnection();
 
         connection.setRequestMethod("GET");
@@ -51,17 +51,22 @@ public final class TrackerApiClient {
 
     private static TrackerData parseTracker(JSONObject object) throws JSONException {
         return new TrackerData(
-            object.getLong("id"),
+            object.optLong("id", 0L),
             object.getString("trackerId"),
             object.optString("color", "#1E7457"),
-            object.getDouble("latitude"),
-            object.getDouble("longitude"),
+            nullableDouble(object, "latitude"),
+            nullableDouble(object, "longitude"),
             nullableDouble(object, "altitudeMeters"),
             nullableDouble(object, "speedKmh"),
             nullableInteger(object, "satellites"),
             nullableDouble(object, "hdop"),
             nullableInteger(object, "wifiRssi"),
-            parseInstant(object.optString("receivedAt", null))
+            parseInstant(object.optString("receivedAt", null)),
+            object.isNull("gpsFix") ? null : object.getBoolean("gpsFix"),
+            parseInstant(object.optString("lastSeenAt", null)),
+            parseInstant(object.optString("firstSeenAt", null)),
+            parseInstant(object.optString("serverTime", null)),
+            object.optInt("locationAgeMs", -1)
         );
     }
 

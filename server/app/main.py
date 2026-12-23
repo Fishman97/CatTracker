@@ -2,7 +2,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.responses import FileResponse
@@ -16,11 +16,20 @@ TRACKER_API_TOKEN = os.getenv("TRACKER_API_TOKEN", "")
 READER_API_TOKEN = os.getenv("READER_API_TOKEN", "")
 
 
+class Heartbeat(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tracker_id: str = Field(alias="trackerId", min_length=1, max_length=64)
+    color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    gps_fix: Literal[False] = Field(alias="gpsFix")
+
+
 class LocationInput(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     tracker_id: str = Field(alias="trackerId", min_length=1, max_length=64)
     color: str = Field(default="#1E7457", pattern=r"^#[0-9A-Fa-f]{6}$")
+    gps_fix: Literal[True] | None = Field(default=None, alias="gpsFix")
     timestamp: datetime | None = None
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -128,10 +137,27 @@ def health() -> dict:
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_write_token)],
 )
-def create_location(location: LocationInput) -> dict:
-    gps_timestamp = location.timestamp.isoformat().replace("+00:00", "Z") if location.timestamp else None
-
+def create_location(location: LocationInput | Heartbeat) -> dict:
     with database() as connection:
+        if location.gps_fix is None:
+            # A legacy upload (including a firmware rollback) supersedes presence.
+            connection.execute("DELETE FROM presence WHERE tracker_id = ?", (location.tracker_id,))
+        else:
+            if isinstance(location, LocationInput) and location.location_age_ms >= 3000:
+                raise HTTPException(status_code=422, detail="Expired GPS fix")
+            connection.execute(
+                """
+                INSERT INTO presence (tracker_id, color, has_fix, first_seen, last_seen)
+                VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+                ON CONFLICT(tracker_id) DO UPDATE SET
+                    color = excluded.color, has_fix = excluded.has_fix, last_seen = excluded.last_seen
+                """,
+                (location.tracker_id, location.color.upper(), location.gps_fix),
+            )
+            if isinstance(location, Heartbeat):
+                return {"trackerId": location.tracker_id, "gpsFix": False}
+
+        gps_timestamp = location.timestamp.isoformat().replace("+00:00", "Z") if location.timestamp else None
         cursor = connection.execute(
             """
             INSERT INTO locations (
@@ -178,8 +204,10 @@ def create_location(location: LocationInput) -> dict:
     "/api/trackers",
     dependencies=[Depends(require_read_token)],
 )
-def list_trackers() -> list[dict]:
+def list_trackers(includePresence: bool = False) -> list[dict]:
     with database() as connection:
+        # Keep the last location and the latest report in one SQLite snapshot.
+        connection.execute("BEGIN")
         rows = connection.execute(
             """
             SELECT location.*
@@ -192,8 +220,17 @@ def list_trackers() -> list[dict]:
             ORDER BY location.tracker_id
             """
         ).fetchall()
+        trackers = {row["tracker_id"]: serialize_location(dict(row)) for row in rows}
+        if includePresence:
+            for report in connection.execute("SELECT * FROM presence ORDER BY tracker_id"):
+                key = report["tracker_id"]
+                tracker = trackers.setdefault(key, {"trackerId": key})
+                tracker.update(color=report["color"], gpsFix=bool(report["has_fix"]), lastSeenAt=report["last_seen"], firstSeenAt=report["first_seen"])
+            now = utc_database_timestamp(datetime.now(UTC))
+            for tracker in trackers.values():
+                tracker["serverTime"] = now
 
-    return [serialize_location(dict(row)) for row in rows]
+    return list(trackers.values())
 
 
 def utc_database_timestamp(value: datetime) -> str:

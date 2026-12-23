@@ -36,6 +36,14 @@ def initialize_database() -> None:
         connection.execute("PRAGMA synchronous = NORMAL")
         connection.executescript(
             """
+            CREATE TABLE IF NOT EXISTS presence (
+                tracker_id TEXT PRIMARY KEY,
+                color TEXT NOT NULL,
+                has_fix INTEGER NOT NULL,
+                first_seen TEXT NOT NULL,
+                last_seen TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS locations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 tracker_id TEXT NOT NULL,

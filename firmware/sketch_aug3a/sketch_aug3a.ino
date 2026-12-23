@@ -123,7 +123,7 @@ String gpsTimestampJsonValue() {
   return value;
 }
 
-String buildPositionJson() {
+String buildReportJson(bool hasFix) {
   String payload;
   payload.reserve(416);
 
@@ -131,7 +131,11 @@ String buildPositionJson() {
   payload += TRACKER_ID;
   payload += F("\",\"color\":\"");
   payload += TRACKER_COLOR;
-  payload += F("\",\"timestamp\":");
+  if (!hasFix) {
+    payload += F("\",\"gpsFix\":false}");
+    return payload;
+  }
+  payload += F("\",\"gpsFix\":true,\"timestamp\":");
   payload += gpsTimestampJsonValue();
 
   payload += F(",\"latitude\":");
@@ -192,7 +196,7 @@ String buildPositionJson() {
   return payload;
 }
 
-void uploadPosition(const String& payload) {
+void uploadReport(const String& payload) {
   if (WiFi.status() != WL_CONNECTED) {
     return;
   }
@@ -217,7 +221,7 @@ void uploadPosition(const String& payload) {
   const int responseCode = http.POST(payload);
 
   if (responseCode >= 200 && responseCode < 300) {
-    Serial.print("[Server] Position saved. HTTP ");
+    Serial.print("[Server] Report saved. HTTP ");
     Serial.println(responseCode);
   } else {
     Serial.print("[Server] Upload failed. HTTP ");
@@ -253,7 +257,7 @@ void setup() {
   Serial.println("Test GPS Air530Z");
   Serial.print("Tracker: ");
   Serial.println(TRACKER_ID);
-  Serial.println("The firmware prints a JSON position every 2 seconds.");
+  Serial.println("The firmware prints a valid position every 2 seconds.");
   Serial.print("Uploading to the server every 5 seconds: ");
   Serial.println(SERVER_URL);
   Serial.println("Waiting for GPS data and a valid fix...");
@@ -268,24 +272,18 @@ void loop() {
 
   const unsigned long now = millis();
 
-  if (gps.location.isValid() && gps.location.age() < 3000) {
-    const bool shouldPrint =
-      now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
-    const bool shouldUpload =
-      now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
-
-    if (shouldPrint || shouldUpload) {
-      const String payload = buildPositionJson();
-
-      if (shouldPrint) {
-        lastPositionPrint = now;
-        Serial.println(payload);
-      }
-
-      if (shouldUpload) {
-        lastPositionUpload = now;
-        uploadPosition(payload);
-      }
+  const bool hasFix = gps.location.isValid() && gps.location.age() < 3000;
+  const bool shouldPrint = hasFix && now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
+  const bool shouldUpload = WiFi.status() == WL_CONNECTED && now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
+  if (shouldPrint || shouldUpload) {
+    const String payload = buildReportJson(hasFix);
+    if (shouldPrint) {
+      lastPositionPrint = now;
+      Serial.println(payload);
+    }
+    if (shouldUpload) {
+      lastPositionUpload = now;
+      uploadReport(payload);
     }
   }
 

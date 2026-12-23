@@ -5,6 +5,7 @@
     <color name="green">#1E7457</color>
     <color name="green_dark">#10221C</color>
     <color name="orange">#E1773D</color>
+    <color name="waiting">#896500</color>
     <color name="line">#DDDCD5</color>
     <color name="muted">#65716C</color>
     <color name="danger">#B63D32</color>

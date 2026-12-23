@@ -3,11 +3,19 @@ package eu.pierami.cattracker;
 import java.time.Instant;
 
 public final class TrackerData {
+    public enum State { ACTIVE, WAITING, OFFLINE, UNKNOWN }
+
+    private static final long TIMEOUT_MS = 15_000L;
+    private final Boolean gpsFix;
+    private final Instant lastSeen;
+    private final Instant firstSeen;
+    private final long serverOffsetMs;
+    private final int locationAgeMs;
     public final long id;
     public final String trackerId;
     public final String color;
-    public final double latitude;
-    public final double longitude;
+    public final Double latitude;
+    public final Double longitude;
     public final Double altitudeMeters;
     public final Double speedKmh;
     public final Integer satellites;
@@ -19,14 +27,19 @@ public final class TrackerData {
         long id,
         String trackerId,
         String color,
-        double latitude,
-        double longitude,
+        Double latitude,
+        Double longitude,
         Double altitudeMeters,
         Double speedKmh,
         Integer satellites,
         Double hdop,
         Integer wifiRssi,
-        Instant receivedAt
+        Instant receivedAt,
+        Boolean gpsFix,
+        Instant lastSeen,
+        Instant firstSeen,
+        Instant serverTime,
+        int locationAgeMs
     ) {
         this.id = id;
         this.trackerId = trackerId;
@@ -39,5 +52,32 @@ public final class TrackerData {
         this.hdop = hdop;
         this.wifiRssi = wifiRssi;
         this.receivedAt = receivedAt;
+        this.gpsFix = gpsFix;
+        this.lastSeen = lastSeen;
+        this.firstSeen = firstSeen;
+        this.serverOffsetMs = serverTime == null ? 0 : serverTime.toEpochMilli() - System.currentTimeMillis();
+        this.locationAgeMs = locationAgeMs;
+    }
+
+    public boolean hasPosition() {
+        return latitude != null && longitude != null && receivedAt != null;
+    }
+
+    public long updateAge(long now) {
+        Instant reference = hasPosition() ? receivedAt : firstSeen;
+        return reference == null ? 0L : Math.max(0L, now + serverOffsetMs - reference.toEpochMilli());
+    }
+
+    public State stateAt(long now) {
+        long serverNow = now + serverOffsetMs;
+        if (gpsFix != null && lastSeen != null) {
+            long age = serverNow - lastSeen.toEpochMilli();
+            if (age < 0) return State.UNKNOWN;
+            if (age > TIMEOUT_MS) return State.OFFLINE;
+            if (!gpsFix) return State.WAITING;
+        }
+        if (!hasPosition() || locationAgeMs < 0 || locationAgeMs >= 3000) return State.UNKNOWN;
+        long age = serverNow - receivedAt.toEpochMilli();
+        return age >= 0 && age + locationAgeMs <= TIMEOUT_MS ? State.ACTIVE : State.UNKNOWN;
     }
 }

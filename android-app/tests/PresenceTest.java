@@ -1,0 +1,29 @@
+package eu.pierami.cattracker;
+
+import java.time.Instant;
+
+public final class PresenceTest {
+    private static TrackerData report(Boolean fix, Long position, int age) {
+        return new TrackerData(position == null ? 0 : 1, "Milo", "#ABCDEF", position == null ? null : 45.0, position == null ? null : 10.0, null, null, null, null, null, position == null ? null : Instant.ofEpochMilli(position), fix, fix == null ? null : Instant.ofEpochMilli(20_000), Instant.EPOCH, null, age);
+    }
+
+    public static void main(String[] args) {
+        TrackerData startup = report(false, null, -1);
+        assert !startup.hasPosition();
+        assert startup.stateAt(20_001) == TrackerData.State.WAITING;
+        assert startup.updateAge(20_001) == 20_001;
+        assert startup.stateAt(35_000) == TrackerData.State.WAITING;
+        assert startup.stateAt(35_001) == TrackerData.State.OFFLINE;
+        TrackerData lost = report(false, 19_000L, 10);
+        assert lost.hasPosition();
+        assert lost.stateAt(20_001) == TrackerData.State.WAITING;
+        assert lost.updateAge(31_000) == 12_000;
+        assert report(true, 20_000L, 100).stateAt(20_001) == TrackerData.State.ACTIVE;
+        assert report(true, 20_000L, 100).stateAt(35_001) == TrackerData.State.OFFLINE;
+        assert report(null, 20_000L, 100).stateAt(20_001) == TrackerData.State.ACTIVE;
+        assert report(null, 20_000L, 100).stateAt(35_001) == TrackerData.State.UNKNOWN;
+        assert report(null, 20_000L, 3000).stateAt(20_001) == TrackerData.State.UNKNOWN;
+        assert report(null, 20_000L, 2000).stateAt(34_000) == TrackerData.State.UNKNOWN;
+        assert report(true, null, 0).stateAt(20_001) == TrackerData.State.UNKNOWN;
+    }
+}

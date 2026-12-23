@@ -67,26 +67,19 @@ function formatValue(value, suffix = "", decimals = 0) {
   return `${Number(value).toFixed(decimals)}${suffix}`;
 }
 
-function relativeTime(timestamp) {
-  if (!timestamp) {
-    return { label: "unknown time", stale: true };
+function trackerState(tracker, now = Date.parse(tracker.serverTime || "") || Date.now()) {
+  const recent = (timestamp, offset = 0) => {
+    const age = now - Date.parse(timestamp);
+    return age >= 0 && age + offset <= STALE_AFTER_MS;
+  };
+  if (typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt) {
+    if (!recent(tracker.lastSeenAt)) return ["offline", "Offline"];
+    if (!tracker.gpsFix) return ["waiting", "Connected · Waiting for GPS"];
   }
-
-  const elapsedMs = Date.now() - new Date(timestamp).getTime();
-  if (!Number.isFinite(elapsedMs)) {
-    return { label: "unknown time", stale: true };
+  if (tracker.locationAgeMs >= 0 && tracker.locationAgeMs < 3000 && recent(tracker.receivedAt, tracker.locationAgeMs)) {
+    return ["active", "GPS active"];
   }
-
-  const seconds = Math.max(0, Math.floor(elapsedMs / 1000));
-  if (seconds < 4) {
-    return { label: "now", stale: false };
-  }
-  if (seconds < 60) {
-    return { label: `${seconds} s ago`, stale: elapsedMs > STALE_AFTER_MS };
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  return { label: `${minutes} min ago`, stale: true };
+  return ["unknown", "Unknown · No recent update"];
 }
 
 function formatArrivalTime(timestamp) {
@@ -198,13 +191,16 @@ function fitAllTrackers() {
 
 function createTrackerCard(tracker) {
   const color = trackerColor(tracker.color);
-  const freshness = relativeTime(tracker.receivedAt);
+  const [state, label] = trackerState(tracker);
   const arrivalTime = formatArrivalTime(tracker.receivedAt);
   const card = document.createElement("article");
-  card.className = `tracker-card${freshness.stale ? " stale" : ""}`;
+  card.className = `tracker-card ${state}`;
   card.tabIndex = 0;
   card.style.setProperty("--tracker-color", color);
 
+  const lastPosition = tracker.receivedAt
+    ? `Last GPS: ${escapeHtml(arrivalTime)}<br>${tracker.latitude.toFixed(6)}, ${tracker.longitude.toFixed(6)}`
+    : "No GPS position yet";
   const satellites = formatValue(tracker.satellites);
   const hdop = formatValue(tracker.hdop, "", 1);
   const wifi = formatValue(tracker.wifiRssi, " dBm");
@@ -214,20 +210,19 @@ function createTrackerCard(tracker) {
     <div class="tracker-title-row">
       <h3 class="tracker-name">${escapeHtml(tracker.trackerId)}</h3>
       <span class="freshness">
-        ${escapeHtml(arrivalTime)} · ${escapeHtml(freshness.label)}
+        ${label}
       </span>
     </div>
     <div class="tracker-position-row">
       <p class="coordinates">
-        ${tracker.latitude.toFixed(6)}<br>
-        ${tracker.longitude.toFixed(6)}
+        ${lastPosition}
       </p>
-      <div class="speed">
+      <div class="speed" ${state === "active" ? "" : "hidden"}>
         <strong>${speed}</strong>
         <span>km/h</span>
       </div>
     </div>
-    <div class="metrics">
+    <div class="metrics" ${state === "active" ? "" : "hidden"}>
       <div class="metric">
         <strong>${satellites}</strong>
         <span>satellites</span>
@@ -268,18 +263,19 @@ function renderTrackers(trackers) {
 
   trackers.forEach((tracker) => {
     const color = trackerColor(tracker.color);
-    updateMapItem(tracker, color);
+    if (tracker.receivedAt) updateMapItem(tracker, color);
     trackerList.append(createTrackerCard(tracker));
   });
 
-  removeMissingMapItems(trackers);
+  const positioned = trackers.filter((tracker) => tracker.receivedAt);
+  removeMissingMapItems(positioned);
 
-  const nextSignature = trackers
+  const nextSignature = positioned
     .map((tracker) => tracker.trackerId)
     .sort()
     .join("|");
 
-  if (trackers.length > 0 && (!hasFittedInitialData || nextSignature !== trackerSignature)) {
+  if (positioned.length > 0 && (!hasFittedInitialData || nextSignature !== trackerSignature)) {
     fitAllTrackers();
     hasFittedInitialData = true;
   }
@@ -300,7 +296,7 @@ async function refreshTrackers() {
   }
 
   try {
-    const response = await fetch("/api/trackers", {
+    const response = await fetch("/api/trackers?includePresence=true", {
       cache: "no-store",
       headers: { "X-Reader-Token": token },
     });
@@ -325,6 +321,12 @@ async function refreshTrackers() {
     }).format(new Date());
   } catch (error) {
     setConnectionState("offline", "Server unreachable");
+    for (const card of trackerList.children) {
+      card.className = "tracker-card unknown";
+      card.querySelector(".freshness").textContent = "Unknown · Server unreachable";
+      card.querySelector(".speed").hidden = true;
+      card.querySelector(".metrics").hidden = true;
+    }
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
   }

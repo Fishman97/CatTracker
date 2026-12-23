@@ -36,18 +36,13 @@ inexpensive, repairable hardware and locally owned data.
 
 ### Architecture
 
-Each tracker reads NMEA data over UART and posts JSON locations using a
-write-only API token over 2.4 GHz Wi-Fi. The server stores append-only location
-records in SQLite and returns one latest record per tracker only to clients
-using a separate read token. The web dashboard and Android app discover tracker
-identifiers and display colors from that endpoint instead of using a fixed
-device list or client-side color mapping.
+Trackers read NMEA over UART and post a valid location or a coordinate-free heartbeat using a write-only API token over 2.4 GHz Wi-Fi. SQLite stores the latest presence separately from append-only locations. The web dashboard and Android app use a separate read token to discover device IDs, colors, presence and last known locations.
 
 ## Requirements
 
 ### Functional
 
-- Accept and persist tracker location updates authenticated by a write token.
+- Distinguish recent valid GPS, explicit no-fix communication and expired presence. Older firmware without fresh positions has unknown connectivity. Heartbeats never create route points, refresh position alarms or supply distances.
 - Return locations only to clients authenticated by a separate read token.
 - Dynamically add and remove tracker views based on the server response.
 - Allow Android users to dismiss a tracker from live monitoring until the
@@ -82,7 +77,7 @@ device list or client-side color mapping.
 
 ## Constraints
 
-- Remote clients use a stable HTTPS hostname. The proxy exposes only position uploads, latest tracker readings and daily history. The backend stays private.
+- Remote clients use a stable HTTPS hostname. The proxy exposes only tracker reports, latest tracker readings and daily history. The backend stays private.
 - GNSS and distance accuracy depend on antenna placement and reception conditions.
 - Distance alarms require phone location accuracy of 25 metres or better to
   limit false positives.

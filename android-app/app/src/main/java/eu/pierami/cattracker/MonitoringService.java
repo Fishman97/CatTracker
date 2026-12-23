@@ -281,15 +281,12 @@ public final class MonitoringService extends Service implements LocationListener
         Long lastNewData = lastNewDataElapsed.get(trackerKey);
         long reference = lastNewData == null ? monitoringStartedElapsed : lastNewData;
         long updateAge = Math.max(0L, now - reference);
-        if (data != null && data.receivedAt != null) {
-            long serverReceivedAge = Math.max(
-                0L,
-                System.currentTimeMillis() - data.receivedAt.toEpochMilli()
-            );
-            updateAge = Math.max(updateAge, serverReceivedAge);
+        long nowMs = System.currentTimeMillis();
+        if (data != null) {
+            updateAge = Math.max(updateAge, data.updateAge(nowMs));
         }
         boolean stale = updateAge > AppPreferences.getStaleAlarmMilliseconds(this);
-        Float distance = calculateDistance(data);
+        Float distance = data != null && data.stateAt(nowMs) == TrackerData.State.ACTIVE ? calculateDistance(data) : null;
 
         String displayName = data == null ? trackerKey : data.trackerId;
         return new MonitoringRepository.TrackerStatus(
@@ -319,7 +316,7 @@ public final class MonitoringService extends Service implements LocationListener
         if (status.stale) {
             reasons.add(
                 status.name
-                    + ": no update for more than "
+                    + ": no GPS update for more than "
                     + AppPreferences.getStaleAlarmSeconds(this)
                     + " seconds"
             );

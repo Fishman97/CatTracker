@@ -126,9 +126,7 @@ public final class MonitoringRepository {
                 continue;
             }
 
-            long updateAgeMs = tracker.receivedAt == null
-                ? 0L
-                : Math.max(0L, nowEpochMs - tracker.receivedAt.toEpochMilli());
+            long updateAgeMs = tracker.updateAge(nowEpochMs);
             statuses.add(new TrackerStatus(
                 tracker.trackerId.trim(),
                 tracker,

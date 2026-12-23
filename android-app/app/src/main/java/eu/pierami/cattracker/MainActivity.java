@@ -507,7 +507,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     }
 
     private void focusTrackerOnMap(MonitoringRepository.TrackerStatus status) {
-        if (!mapReady || status.data == null) {
+        if (!mapReady || status.data == null || !status.data.hasPosition()) {
             Toast.makeText(
                 this,
                 "Tracker location is not available yet.",
@@ -587,7 +587,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
             boolean alarmActive = isTrackerAlarmActive(status, snapshot);
             views.alarmIndicator.setVisibility(alarmActive ? View.VISIBLE : View.GONE);
             views.alarmIndicator.setContentDescription("Alarm for " + status.name);
-            renderTracker(status, views.state, views.coordinates);
+            renderTracker(status, snapshot.serverConnected, views.state, views.coordinates);
         }
 
         for (String name : new ArrayList<>(trackerCards.keySet())) {
@@ -674,6 +674,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     private void renderTracker(
         MonitoringRepository.TrackerStatus status,
+        boolean serverConnected,
         TextView stateView,
         TextView coordinatesView
     ) {
@@ -685,24 +686,36 @@ public final class MainActivity extends Activity implements SensorEventListener 
             return;
         }
 
-        float maxDistanceMeters = AppPreferences.getMaxDistanceMeters(this);
-        boolean tooFar = status.distanceMeters != null
-            && status.distanceMeters > maxDistanceMeters;
+        TrackerData.State state = serverConnected ? data.stateAt(System.currentTimeMillis()) : TrackerData.State.UNKNOWN;
+        switch (state) {
+            case ACTIVE:
+                stateView.setText("GPS attivo · " + formatAge(status.updateAgeMs));
+                stateView.setTextColor(getColor(R.color.green));
+                break;
+            case WAITING:
+                stateView.setText("Connesso · In attesa del GPS");
+                stateView.setTextColor(getColor(R.color.waiting));
+                break;
+            case OFFLINE:
+                stateView.setText("Offline");
+                stateView.setTextColor(getColor(R.color.danger));
+                break;
+            default:
+                stateView.setText(serverConnected ? "Ignoto · Nessun aggiornamento recente" : "Ignoto · Server non raggiungibile");
+                stateView.setTextColor(getColor(R.color.muted));
+        }
+        if (!data.hasPosition()) {
+            coordinatesView.setText("Nessuna posizione GPS");
+            return;
+        }
         String receivedAt = formatReceivedAt(data);
-        if (status.stale) {
-            stateView.setText(receivedAt + " · stale");
-            stateView.setTextColor(getColor(R.color.danger));
-        } else if (tooFar) {
-            stateView.setText(String.format(
-                Locale.ENGLISH,
-                "%s · over %.0f m",
-                receivedAt,
-                maxDistanceMeters
-            ));
-            stateView.setTextColor(getColor(R.color.danger));
-        } else {
-            stateView.setText(receivedAt + " · " + formatAge(status.updateAgeMs));
-            stateView.setTextColor(getColor(R.color.green));
+        if (state != TrackerData.State.ACTIVE) {
+            coordinatesView.setText(String.format(Locale.ENGLISH, "Ultimo GPS %s · %.5f, %.5f", receivedAt, data.latitude, data.longitude));
+            return;
+        }
+        float limit = AppPreferences.getMaxDistanceMeters(this);
+        if (status.distanceMeters != null && status.distanceMeters > limit) {
+            stateView.append(String.format(Locale.ENGLISH, " · oltre %.0f m", limit));
         }
 
         String distance = status.distanceMeters == null
@@ -715,7 +728,8 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
         coordinatesView.setText(String.format(
             Locale.ENGLISH,
-            "%.5f, %.5f · %s · %s sat · H %s",
+            "%s · %.5f, %.5f · %s · %s sat · H %s",
+            receivedAt,
             data.latitude,
             data.longitude,
             distance,
@@ -726,7 +740,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     private static String formatAge(long ageMs) {
         long seconds = Math.max(0L, ageMs / 1_000L);
-        return seconds < 2 ? "now" : seconds + " s ago";
+        return seconds < 2 ? "ora" : seconds + " s fa";
     }
 
     private static String formatReceivedAt(TrackerData data) {
