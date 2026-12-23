@@ -19,7 +19,7 @@ import java.util.List;
 public final class TrackerApiClient {
     public List<TrackerData> fetchTrackers() throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection) new URL(
-            AppConfig.SERVER_BASE_URL + "/api/trackers"
+            AppConfig.SERVER_BASE_URL + "/api/trackers?includePresence=true"
         ).openConnection();
 
         connection.setRequestMethod("GET");
@@ -33,6 +33,8 @@ public final class TrackerApiClient {
         );
 
         try {
+            long requestStartedMs = android.os.SystemClock.elapsedRealtime();
+            Instant fallbackTime = Instant.now();
             int responseCode = connection.getResponseCode();
             if (responseCode < 200 || responseCode >= 300) {
                 throw new IOException("Il server ha risposto HTTP " + responseCode);
@@ -41,7 +43,7 @@ public final class TrackerApiClient {
             JSONArray array = new JSONArray(readBody(connection.getInputStream()));
             List<TrackerData> trackers = new ArrayList<>();
             for (int index = 0; index < array.length(); index++) {
-                trackers.add(parseTracker(array.getJSONObject(index)));
+                trackers.add(parseTracker(array.getJSONObject(index), requestStartedMs, fallbackTime));
             }
             return trackers;
         } finally {
@@ -49,19 +51,26 @@ public final class TrackerApiClient {
         }
     }
 
-    private static TrackerData parseTracker(JSONObject object) throws JSONException {
+    private static TrackerData parseTracker(JSONObject object, long requestStartedMs, Instant fallbackTime) throws JSONException {
+        Instant serverTime = parseInstant(object.optString("serverTime", null));
         return new TrackerData(
-            object.getLong("id"),
+            object.optLong("id", 0L),
             object.getString("trackerId"),
             object.optString("color", "#1E7457"),
-            object.getDouble("latitude"),
-            object.getDouble("longitude"),
+            nullableDouble(object, "latitude"),
+            nullableDouble(object, "longitude"),
             nullableDouble(object, "altitudeMeters"),
             nullableDouble(object, "speedKmh"),
             nullableInteger(object, "satellites"),
             nullableDouble(object, "hdop"),
             nullableInteger(object, "wifiRssi"),
-            parseInstant(object.optString("receivedAt", null))
+            parseInstant(object.optString("receivedAt", null)),
+            object.isNull("gpsFix") ? null : object.getBoolean("gpsFix"),
+            parseInstant(object.optString("lastSeenAt", null)),
+            parseInstant(object.optString("firstSeenAt", null)),
+            serverTime == null ? fallbackTime : serverTime,
+            requestStartedMs,
+            object.optLong("locationAgeMs", -1L)
         );
     }
 

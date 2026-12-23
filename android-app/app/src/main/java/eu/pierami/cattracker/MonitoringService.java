@@ -281,21 +281,20 @@ public final class MonitoringService extends Service implements LocationListener
         Long lastNewData = lastNewDataElapsed.get(trackerKey);
         long reference = lastNewData == null ? monitoringStartedElapsed : lastNewData;
         long updateAge = Math.max(0L, now - reference);
-        if (data != null && data.receivedAt != null) {
-            long serverReceivedAge = Math.max(
-                0L,
-                System.currentTimeMillis() - data.receivedAt.toEpochMilli()
-            );
-            updateAge = Math.max(updateAge, serverReceivedAge);
+        if (data != null) {
+            updateAge = Math.max(updateAge, data.updateAge(now));
         }
         boolean stale = updateAge > AppPreferences.getStaleAlarmMilliseconds(this);
-        Float distance = calculateDistance(data);
-
+        Float accuracy = phoneLocation != null && phoneLocation.hasAccuracy() ? phoneLocation.getAccuracy() : null;
+        boolean precise = TrackerData.reliableAccuracy(accuracy, AppConfig.MAX_PHONE_ACCURACY_METERS);
+        Float distance = precise && serverConnected && data != null && data.stateAt(now) == TrackerData.State.ACTIVE ? calculateDistance(data) : null;
+        boolean distanceAlarm = data != null && AppPreferences.distanceAlarm(this, trackerKey, data.id, distance);
         String displayName = data == null ? trackerKey : data.trackerId;
         return new MonitoringRepository.TrackerStatus(
             displayName,
             data,
             distance,
+            distanceAlarm,
             stale,
             updateAge
         );
@@ -319,25 +318,14 @@ public final class MonitoringService extends Service implements LocationListener
         if (status.stale) {
             reasons.add(
                 status.name
-                    + ": no update for more than "
+                    + ": no GPS update for more than "
                     + AppPreferences.getStaleAlarmSeconds(this)
                     + " seconds"
             );
         }
 
-        boolean phoneLocationIsPrecise = phoneLocation != null
-            && (!phoneLocation.hasAccuracy()
-                || phoneLocation.getAccuracy() <= AppConfig.MAX_PHONE_ACCURACY_METERS);
-
-        if (phoneLocationIsPrecise
-            && status.distanceMeters != null
-            && status.distanceMeters > AppPreferences.getMaxDistanceMeters(this)) {
-            reasons.add(String.format(
-                Locale.ENGLISH,
-                "%s is %.0f metres away from the phone",
-                status.name,
-                status.distanceMeters
-            ));
+        if (status.distanceAlarm) {
+            reasons.add(status.name + ": last reliable position beyond distance limit");
         }
     }
 

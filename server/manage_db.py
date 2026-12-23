@@ -51,6 +51,7 @@ def purge(days: int) -> None:
     cutoff_text = cutoff.isoformat().replace("+00:00", "Z")
 
     with database() as connection:
+        connection.execute("DELETE FROM presence WHERE last_seen < ?", (cutoff_text,))
         cursor = connection.execute(
             "DELETE FROM locations WHERE received_at < ?",
             (cutoff_text,),
