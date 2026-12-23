@@ -38,7 +38,7 @@
 
         <TextView
             android:id="@+id/trackerState"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Waiting"
@@ -64,10 +64,7 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_gravity="bottom|end"
-        android:background="@drawable/tracker_alarm_indicator"
-        android:contentDescription="Tracker alarm"
         android:gravity="center"
-        android:text="!"
         android:textColor="@android:color/white"
         android:textSize="16sp"
         android:textStyle="bold"

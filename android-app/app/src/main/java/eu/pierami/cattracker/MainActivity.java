@@ -589,10 +589,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 views.colorIndicator,
                 status.data == null ? "#1E7457" : status.data.color
             );
-            boolean alarmActive = status.stale || status.distanceAlarm;
-            views.alarmIndicator.setVisibility(alarmActive ? View.VISIBLE : View.GONE);
-            views.alarmIndicator.setContentDescription("Alarm for " + status.name);
-            renderTracker(status, snapshot.serverConnected, views.state, views.coordinates);
+            renderTracker(status, snapshot.serverConnected, views);
             if (snapshot.serverConnected && status.data != null) {
                 long remaining = status.data.expiresIn(elapsedMs);
                 if (remaining > 0) nextExpiry = Math.min(nextExpiry, remaining);
@@ -668,10 +665,21 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private void renderTracker(
         MonitoringRepository.TrackerStatus status,
         boolean serverConnected,
-        TextView stateView,
-        TextView coordinatesView
+        TrackerCardViews views
     ) {
         TrackerData data = status.data;
+        TextView stateView = views.state;
+        TextView coordinatesView = views.coordinates;
+        TrackerData.State state = serverConnected && data != null ? data.stateAt(SystemClock.elapsedRealtime()) : TrackerData.State.UNKNOWN;
+        boolean waiting = state == TrackerData.State.WAITING;
+        boolean alarmActive = status.stale || status.distanceAlarm;
+        stateView.setBackgroundResource(waiting ? R.drawable.tracker_waiting_badge : 0);
+        if (!waiting) stateView.setPadding(0, 0, 0, 0);
+        views.alarmIndicator.setVisibility(waiting || alarmActive ? View.VISIBLE : View.GONE);
+        views.alarmIndicator.setBackgroundResource(waiting ? R.drawable.ic_gps_waiting : R.drawable.tracker_alarm_indicator);
+        views.alarmIndicator.setText(waiting ? null : "!");
+        views.alarmIndicator.setContentDescription(alarmActive ? "Alarm for " + status.name : "Waiting for GPS for " + status.name);
+
         if (data == null) {
             stateView.setText(status.stale ? "No signal" : "Waiting");
             stateView.setTextColor(getColor(status.stale ? R.color.danger : R.color.muted));
@@ -679,7 +687,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
             return;
         }
 
-        TrackerData.State state = serverConnected ? data.stateAt(android.os.SystemClock.elapsedRealtime()) : TrackerData.State.UNKNOWN;
         switch (state) {
             case ACTIVE:
                 stateView.setText("GPS attivo · " + formatAge(status.updateAgeMs));
