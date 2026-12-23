@@ -8,6 +8,11 @@ public final class PresenceTest {
     }
 
     public static void main(String[] args) {
+        assert !TrackerData.reliableAccuracy(null, 25);
+        assert !TrackerData.reliableAccuracy(Float.NaN, 25);
+        assert !TrackerData.reliableAccuracy(-1f, 25);
+        assert !TrackerData.reliableAccuracy(25.1f, 25);
+        assert TrackerData.reliableAccuracy(25f, 25);
         TrackerData delayed = new TrackerData(0, "Milo", "#ABCDEF", null, null, null, null, null, null, null, null, false, Instant.EPOCH, Instant.EPOCH, Instant.ofEpochMilli(14_500), 1000, -1);
         assert delayed.expiresIn(1400) == 101;
         assert delayed.stateAt(2500) == TrackerData.State.OFFLINE;

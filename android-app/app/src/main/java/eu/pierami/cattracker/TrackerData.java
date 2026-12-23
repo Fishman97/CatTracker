@@ -61,6 +61,10 @@ public final class TrackerData {
         this.locationAgeMs = locationAgeMs;
     }
 
+    static boolean reliableAccuracy(Float meters, float limit) {
+        return meters != null && meters >= 0 && meters <= limit;
+    }
+
     public boolean hasPosition() {
         return latitude != null && longitude != null && receivedAt != null;
     }
