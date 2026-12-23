@@ -39,6 +39,7 @@ public final class TrackerData {
         Instant lastSeen,
         Instant firstSeen,
         Instant serverTime,
+        long requestStartedMs,
         int locationAgeMs
     ) {
         this.id = id;
@@ -55,7 +56,8 @@ public final class TrackerData {
         this.gpsFix = gpsFix;
         this.lastSeen = lastSeen;
         this.firstSeen = firstSeen;
-        this.serverOffsetMs = serverTime == null ? 0 : serverTime.toEpochMilli() - System.currentTimeMillis();
+        // Count the full round trip so delayed responses cannot extend freshness.
+        this.serverOffsetMs = serverTime == null ? 0 : serverTime.toEpochMilli() - requestStartedMs;
         this.locationAgeMs = locationAgeMs;
     }
 

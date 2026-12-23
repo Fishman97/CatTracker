@@ -19,6 +19,7 @@ public final class MonitoringRepository {
         public final String name;
         public final TrackerData data;
         public final Float distanceMeters;
+        public final boolean distanceAlarm;
         public final boolean stale;
         public final long updateAgeMs;
 
@@ -26,12 +27,14 @@ public final class MonitoringRepository {
             String name,
             TrackerData data,
             Float distanceMeters,
+            boolean distanceAlarm,
             boolean stale,
             long updateAgeMs
         ) {
             this.name = name;
             this.data = data;
             this.distanceMeters = distanceMeters;
+            this.distanceAlarm = distanceAlarm;
             this.stale = stale;
             this.updateAgeMs = updateAgeMs;
         }
@@ -131,6 +134,7 @@ public final class MonitoringRepository {
                 tracker.trackerId.trim(),
                 tracker,
                 null,
+                false,
                 updateAgeMs > staleAfterMs,
                 updateAgeMs
             ));

@@ -67,7 +67,12 @@ function formatValue(value, suffix = "", decimals = 0) {
   return `${Number(value).toFixed(decimals)}${suffix}`;
 }
 
-function trackerState(tracker, now = Date.parse(tracker.serverTime || "") || Date.now()) {
+function snapshotTime(tracker, transitMs) {
+  const snapshot = Date.parse(tracker.serverTime);
+  return Number.isFinite(snapshot) ? snapshot + transitMs : Date.now();
+}
+
+function trackerState(tracker, now) {
   const recent = (timestamp, offset = 0) => {
     const age = now - Date.parse(timestamp);
     return age >= 0 && age + offset <= STALE_AFTER_MS;
@@ -190,9 +195,9 @@ function fitAllTrackers() {
   }
 }
 
-function createTrackerCard(tracker) {
+function createTrackerCard(tracker, transitMs) {
   const color = trackerColor(tracker.color);
-  const [state, label] = trackerState(tracker);
+  const [state, label] = trackerState(tracker, snapshotTime(tracker, transitMs));
   const arrivalTime = formatArrivalTime(tracker.receivedAt);
   const card = document.createElement("article");
   card.className = `tracker-card ${state}`;
@@ -258,14 +263,14 @@ function createTrackerCard(tracker) {
   return card;
 }
 
-function renderTrackers(trackers) {
+function renderTrackers(trackers, transitMs) {
   trackerList.replaceChildren();
   emptyState.hidden = trackers.length > 0;
 
   trackers.forEach((tracker) => {
     const color = trackerColor(tracker.color);
     if (tracker.receivedAt) updateMapItem(tracker, color);
-    trackerList.append(createTrackerCard(tracker));
+    trackerList.append(createTrackerCard(tracker, transitMs));
   });
 
   const positioned = trackers.filter((tracker) => tracker.receivedAt);
@@ -289,17 +294,18 @@ function setConnectionState(state, label) {
   serverStateLabel.textContent = label;
 }
 
-let pollGeneration = 0;
-let lastAppliedPoll = 0;
+let polling = false;
 
 async function refreshTrackers() {
-  const generation = ++pollGeneration;
+  if (polling) return;
   const token = readerToken();
   if (!token) {
     showAuthentication();
     return;
   }
 
+  polling = true;
+  const started = performance.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
@@ -308,9 +314,7 @@ async function refreshTrackers() {
       cache: "no-store",
       headers: { "X-Reader-Token": token },
     });
-    if (generation < lastAppliedPoll) return;
     if (response.status === 401) {
-      lastAppliedPoll = generation;
       sessionStorage.removeItem(READER_TOKEN_STORAGE_KEY);
       showAuthentication("The reader token is not valid.");
       return;
@@ -320,10 +324,8 @@ async function refreshTrackers() {
     }
 
     const trackers = await response.json();
-    if (generation < lastAppliedPoll) return;
-    lastAppliedPoll = generation;
     hideAuthentication();
-    renderTrackers(trackers);
+    renderTrackers(trackers, performance.now() - started);
     errorMessage.hidden = true;
     setConnectionState("online", "Server connected");
     lastRefresh.textContent = new Intl.DateTimeFormat("en-GB", {
@@ -332,8 +334,6 @@ async function refreshTrackers() {
       second: "2-digit",
     }).format(new Date());
   } catch (error) {
-    if (generation < lastAppliedPoll) return;
-    lastAppliedPoll = generation;
     setConnectionState("offline", "Server unreachable");
     for (const card of trackerList.children) {
       card.className = "tracker-card unknown";
@@ -344,6 +344,7 @@ async function refreshTrackers() {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
   } finally {
+    polling = false;
     clearTimeout(timeout);
   }
 }

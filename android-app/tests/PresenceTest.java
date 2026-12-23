@@ -4,10 +4,12 @@ import java.time.Instant;
 
 public final class PresenceTest {
     private static TrackerData report(Boolean fix, Long position, int age) {
-        return new TrackerData(position == null ? 0 : 1, "Milo", "#ABCDEF", position == null ? null : 45.0, position == null ? null : 10.0, null, null, null, null, null, position == null ? null : Instant.ofEpochMilli(position), fix, fix == null ? null : Instant.ofEpochMilli(20_000), Instant.EPOCH, null, age);
+        return new TrackerData(position == null ? 0 : 1, "Milo", "#ABCDEF", position == null ? null : 45.0, position == null ? null : 10.0, null, null, null, null, null, position == null ? null : Instant.ofEpochMilli(position), fix, fix == null ? null : Instant.ofEpochMilli(20_000), Instant.EPOCH, null, 0L, age);
     }
 
     public static void main(String[] args) {
+        TrackerData delayed = new TrackerData(0, "Milo", "#ABCDEF", null, null, null, null, null, null, null, null, false, Instant.EPOCH, Instant.EPOCH, Instant.ofEpochMilli(14_500), 1000, -1);
+        assert delayed.stateAt(2500) == TrackerData.State.OFFLINE;
         TrackerData startup = report(false, null, -1);
         assert !startup.hasPosition();
         assert startup.stateAt(20_001) == TrackerData.State.WAITING;

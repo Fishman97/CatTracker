@@ -584,7 +584,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 views.colorIndicator,
                 status.data == null ? "#1E7457" : status.data.color
             );
-            boolean alarmActive = isTrackerAlarmActive(status, snapshot);
+            boolean alarmActive = status.stale || status.distanceAlarm;
             views.alarmIndicator.setVisibility(alarmActive ? View.VISIBLE : View.GONE);
             views.alarmIndicator.setContentDescription("Alarm for " + status.name);
             renderTracker(status, snapshot.serverConnected, views.state, views.coordinates);
@@ -642,23 +642,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
         ).show();
     }
 
-    private boolean isTrackerAlarmActive(
-        MonitoringRepository.TrackerStatus status,
-        MonitoringRepository.Snapshot snapshot
-    ) {
-        if (status.stale) {
-            return true;
-        }
-
-        boolean phoneLocationIsPrecise = snapshot.phoneLatitude != null
-            && snapshot.phoneLongitude != null
-            && (snapshot.phoneAccuracyMeters == null
-                || snapshot.phoneAccuracyMeters <= AppConfig.MAX_PHONE_ACCURACY_METERS);
-        return phoneLocationIsPrecise
-            && status.distanceMeters != null
-            && status.distanceMeters > AppPreferences.getMaxDistanceMeters(this);
-    }
-
     private static void applyTrackerColor(View indicator, String colorValue) {
         int color;
         try {
@@ -710,6 +693,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
         String receivedAt = formatReceivedAt(data);
         if (state != TrackerData.State.ACTIVE) {
+            if (status.distanceAlarm) stateView.append(" · Ultimo GPS oltre il limite");
             coordinatesView.setText(String.format(Locale.ENGLISH, "Ultimo GPS %s · %.5f, %.5f", receivedAt, data.latitude, data.longitude));
             return;
         }

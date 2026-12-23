@@ -288,11 +288,14 @@ public final class MonitoringService extends Service implements LocationListener
         boolean stale = updateAge > AppPreferences.getStaleAlarmMilliseconds(this);
         Float distance = data != null && data.stateAt(nowMs) == TrackerData.State.ACTIVE ? calculateDistance(data) : null;
 
+        boolean precise = phoneLocation != null && (!phoneLocation.hasAccuracy() || phoneLocation.getAccuracy() <= AppConfig.MAX_PHONE_ACCURACY_METERS);
+        boolean distanceAlarm = data != null && AppPreferences.distanceAlarm(this, trackerKey, data.id, precise ? distance : null);
         String displayName = data == null ? trackerKey : data.trackerId;
         return new MonitoringRepository.TrackerStatus(
             displayName,
             data,
             distance,
+            distanceAlarm,
             stale,
             updateAge
         );
@@ -322,19 +325,8 @@ public final class MonitoringService extends Service implements LocationListener
             );
         }
 
-        boolean phoneLocationIsPrecise = phoneLocation != null
-            && (!phoneLocation.hasAccuracy()
-                || phoneLocation.getAccuracy() <= AppConfig.MAX_PHONE_ACCURACY_METERS);
-
-        if (phoneLocationIsPrecise
-            && status.distanceMeters != null
-            && status.distanceMeters > AppPreferences.getMaxDistanceMeters(this)) {
-            reasons.add(String.format(
-                Locale.ENGLISH,
-                "%s is %.0f metres away from the phone",
-                status.name,
-                status.distanceMeters
-            ));
+        if (status.distanceAlarm) {
+            reasons.add(status.name + ": last reliable position beyond distance limit");
         }
     }
 
