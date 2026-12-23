@@ -60,6 +60,15 @@ class PresenceTest(unittest.TestCase):
         self.assertTrue(self.read()[0]["gpsFix"])
         self.assertEqual(len(self.read("/api/trackers/Milo/locations")), 2)
 
+    def test_fix_age_boundary_and_large_legacy_age(self):
+        self.send(dict(self.position, locationAgeMs=2999))
+        self.send(self.heartbeat)
+        self.assertFalse(self.read()[0]["gpsFix"])
+        self.assertEqual(self.read()[0]["locationAgeMs"], 2999)
+        del self.position["gpsFix"]
+        self.send(dict(self.position, locationAgeMs=2**32))
+        self.assertEqual(self.read()[0]["locationAgeMs"], 2**32)
+
     def test_legacy_and_rollback(self):
         self.send(self.heartbeat)
         del self.position["gpsFix"]

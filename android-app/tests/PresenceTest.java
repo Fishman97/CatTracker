@@ -3,7 +3,7 @@ package eu.pierami.cattracker;
 import java.time.Instant;
 
 public final class PresenceTest {
-    private static TrackerData report(Boolean fix, Long position, int age) {
+    private static TrackerData report(Boolean fix, Long position, long age) {
         return new TrackerData(position == null ? 0 : 1, "Milo", "#ABCDEF", position == null ? null : 45.0, position == null ? null : 10.0, null, null, null, null, null, position == null ? null : Instant.ofEpochMilli(position), fix, fix == null ? null : Instant.ofEpochMilli(20_000), Instant.EPOCH, Instant.EPOCH, 0L, age);
     }
 
@@ -30,6 +30,7 @@ public final class PresenceTest {
         assert report(true, 20_000L, 100).stateAt(35_001) == TrackerData.State.OFFLINE;
         assert report(null, 20_000L, 100).stateAt(20_001) == TrackerData.State.ACTIVE;
         assert report(null, 20_000L, 100).stateAt(35_001) == TrackerData.State.UNKNOWN;
+        assert report(null, 20_000L, 4_294_967_296L).stateAt(20_001) == TrackerData.State.UNKNOWN;
         assert report(null, 20_000L, 3000).stateAt(20_001) == TrackerData.State.UNKNOWN;
         assert report(null, 20_000L, 2000).stateAt(34_000) == TrackerData.State.UNKNOWN;
         assert report(true, 20_000L, 2500).stateAt(33_000) == TrackerData.State.ACTIVE;

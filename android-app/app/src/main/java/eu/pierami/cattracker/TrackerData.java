@@ -10,7 +10,7 @@ public final class TrackerData {
     private final Instant lastSeen;
     private final Instant firstSeen;
     private final long serverOffsetMs;
-    private final int locationAgeMs;
+    private final long locationAgeMs;
     public final long id;
     public final String trackerId;
     public final String color;
@@ -40,7 +40,7 @@ public final class TrackerData {
         Instant firstSeen,
         Instant serverTime,
         long requestStartedMs,
-        int locationAgeMs
+        long locationAgeMs
     ) {
         this.id = id;
         this.trackerId = trackerId;
@@ -76,6 +76,7 @@ public final class TrackerData {
 
     public long expiresIn(long elapsedMs) {
         boolean marked = gpsFix != null && lastSeen != null;
+        if (!marked && (locationAgeMs < 0 || locationAgeMs >= 3000)) return 0L;
         Instant reference = marked ? lastSeen : receivedAt;
         if (reference == null) return 0L;
         long age = elapsedMs + serverOffsetMs - reference.toEpochMilli();

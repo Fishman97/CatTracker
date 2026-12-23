@@ -136,7 +136,7 @@ String gpsTimestampJsonValue() {
   return value;
 }
 
-String buildReportJson(bool hasFix) {
+String buildReportJson(bool hasFix, unsigned long fixAgeMs) {
   String payload;
   payload.reserve(416);
 
@@ -192,7 +192,7 @@ String buildReportJson(bool hasFix) {
   }
 
   payload += F(",\"locationAgeMs\":");
-  payload += String(gps.location.age());
+  payload += String(fixAgeMs);
 
   const bool wifiConnected = WiFi.status() == WL_CONNECTED;
   payload += F(",\"wifiConnected\":");
@@ -285,11 +285,13 @@ void loop() {
 
   const unsigned long now = millis();
 
-  const bool hasFix = latestSentenceHasFix && gps.location.isValid() && gps.location.age() < 3000;
+  // Classify and serialize the same sample even at the 3-second boundary.
+  const unsigned long fixAgeMs = gps.location.age();
+  const bool hasFix = latestSentenceHasFix && gps.location.isValid() && fixAgeMs < 3000;
   const bool shouldPrint = hasFix && now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
   const bool shouldUpload = WiFi.status() == WL_CONNECTED && now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
   if (shouldPrint || shouldUpload) {
-    const String payload = buildReportJson(hasFix);
+    const String payload = buildReportJson(hasFix, fixAgeMs);
     if (shouldPrint) {
       lastPositionPrint = now;
       Serial.println(payload);

@@ -70,7 +70,7 @@ public final class TrackerApiClient {
             parseInstant(object.optString("firstSeenAt", null)),
             serverTime == null ? fallbackTime : serverTime,
             requestStartedMs,
-            object.optInt("locationAgeMs", -1)
+            object.optLong("locationAgeMs", -1L)
         );
     }
 
