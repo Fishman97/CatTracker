@@ -849,7 +849,8 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
         if (mapWebView.canGoBack()) {
             if (mapBackCallback == null) {
-                mapBackCallback = mapWebView::goBack;
+                // History notifications can lag behind a second Back gesture.
+                mapBackCallback = this::onBackPressed;
                 getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, mapBackCallback);
             }
         } else if (mapBackCallback != null) {
