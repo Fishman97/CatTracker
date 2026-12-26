@@ -858,11 +858,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
     }
 
-    // API 26–32 still dispatch Back here. Newer devices use updateMapBackNavigation().
+    // Keep WebView history for legacy dispatch even if the platform callback is unavailable.
     @SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && mapWebView.canGoBack()) {
+        if (mapWebView.canGoBack()) {
             mapWebView.goBack();
         } else {
             super.onBackPressed();
