@@ -1,6 +1,7 @@
 package eu.pierami.cattracker;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -30,6 +31,8 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONObject;
 
@@ -61,6 +64,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private LinearLayout trackersContainer;
     private TextView trackerEmptyState;
     private WebView mapWebView;
+    private OnBackInvokedCallback mapBackCallback;
     private View rootScroll;
     private View headerContainer;
     private View alarmSoundChip;
@@ -112,7 +116,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        configureSystemBars();
+        MapSystemBars.configure(getWindow());
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setContentView(R.layout.activity_main);
 
@@ -147,18 +151,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
             startActivity(new Intent(this, SettingsActivity.class))
         );
         phoneFocusButton.setOnClickListener(view -> focusPhoneManually());
-    }
-
-    private void configureSystemBars() {
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        );
     }
 
     private void applySystemBarInsets() {
@@ -202,7 +194,13 @@ public final class MainActivity extends Activity implements SensorEventListener 
         mapWebView.addJavascriptInterface(new MapConfigBridge(), "CatTrackerConfig");
         mapWebView.setWebViewClient(new WebViewClient() {
             @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                updateMapBackNavigation();
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                updateMapBackNavigation();
                 mapReady = true;
                 appliedLiveTrailResetAtMs =
                     AppPreferences.getLiveTrailResetAtMs(MainActivity.this);
@@ -838,10 +836,31 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mapBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mapBackCallback);
+        }
         mapWebView.destroy();
         super.onDestroy();
     }
 
+    private void updateMapBackNavigation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        if (mapWebView.canGoBack()) {
+            if (mapBackCallback == null) {
+                // History notifications can lag behind a second Back gesture.
+                mapBackCallback = this::onBackPressed;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, mapBackCallback);
+            }
+        } else if (mapBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mapBackCallback);
+            mapBackCallback = null;
+        }
+    }
+
+    // Keep WebView history for legacy dispatch even if the platform callback is unavailable.
+    @SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
         if (mapWebView.canGoBack()) {
