@@ -112,7 +112,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        configureSystemBars();
+        MapSystemBars.configure(getWindow());
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setContentView(R.layout.activity_main);
 
@@ -147,18 +147,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
             startActivity(new Intent(this, SettingsActivity.class))
         );
         phoneFocusButton.setOnClickListener(view -> focusPhoneManually());
-    }
-
-    private void configureSystemBars() {
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        );
     }
 
     private void applySystemBarInsets() {
