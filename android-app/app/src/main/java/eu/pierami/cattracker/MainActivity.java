@@ -1,6 +1,7 @@
 package eu.pierami.cattracker;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -30,6 +31,8 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONObject;
 
@@ -61,6 +64,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private LinearLayout trackersContainer;
     private TextView trackerEmptyState;
     private WebView mapWebView;
+    private OnBackInvokedCallback mapBackCallback;
     private View rootScroll;
     private View headerContainer;
     private View alarmSoundChip;
@@ -190,7 +194,13 @@ public final class MainActivity extends Activity implements SensorEventListener 
         mapWebView.addJavascriptInterface(new MapConfigBridge(), "CatTrackerConfig");
         mapWebView.setWebViewClient(new WebViewClient() {
             @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                updateMapBackNavigation();
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                updateMapBackNavigation();
                 mapReady = true;
                 appliedLiveTrailResetAtMs =
                     AppPreferences.getLiveTrailResetAtMs(MainActivity.this);
@@ -826,13 +836,33 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mapBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mapBackCallback);
+        }
         mapWebView.destroy();
         super.onDestroy();
     }
 
+    private void updateMapBackNavigation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        if (mapWebView.canGoBack()) {
+            if (mapBackCallback == null) {
+                mapBackCallback = mapWebView::goBack;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, mapBackCallback);
+            }
+        } else if (mapBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mapBackCallback);
+            mapBackCallback = null;
+        }
+    }
+
+    // API 26–32 still dispatch Back here. Newer devices use updateMapBackNavigation().
+    @SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
-        if (mapWebView.canGoBack()) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && mapWebView.canGoBack()) {
             mapWebView.goBack();
         } else {
             super.onBackPressed();
