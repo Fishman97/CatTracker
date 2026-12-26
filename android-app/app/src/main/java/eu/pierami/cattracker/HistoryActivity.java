@@ -2,8 +2,6 @@ package eu.pierami.cattracker;
 
 import android.app.Activity;
 import android.app.DatePickerDialog;
-import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -34,7 +32,7 @@ public final class HistoryActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        configureSystemBars();
+        MapSystemBars.configure(getWindow());
         setContentView(R.layout.activity_history);
 
         root = findViewById(R.id.historyRoot);
@@ -50,18 +48,6 @@ public final class HistoryActivity extends Activity {
         nextDayButton.setOnClickListener(view -> changeDay(1));
         dateButton.setOnClickListener(view -> showDatePicker());
         displaySelectedDate();
-    }
-
-    private void configureSystemBars() {
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        );
     }
 
     private void applySystemBarInsets() {
