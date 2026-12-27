@@ -19,6 +19,7 @@ public final class MonitoringRepository {
         public final String name;
         public final TrackerData data;
         public final Float distanceMeters;
+        public final boolean distanceAlarm;
         public final boolean stale;
         public final long updateAgeMs;
 
@@ -26,12 +27,14 @@ public final class MonitoringRepository {
             String name,
             TrackerData data,
             Float distanceMeters,
+            boolean distanceAlarm,
             boolean stale,
             long updateAgeMs
         ) {
             this.name = name;
             this.data = data;
             this.distanceMeters = distanceMeters;
+            this.distanceAlarm = distanceAlarm;
             this.stale = stale;
             this.updateAgeMs = updateAgeMs;
         }
@@ -119,20 +122,19 @@ public final class MonitoringRepository {
             return;
         }
 
-        long nowEpochMs = System.currentTimeMillis();
+        long elapsedMs = android.os.SystemClock.elapsedRealtime();
         List<TrackerStatus> statuses = new ArrayList<>();
         for (TrackerData tracker : discoveredTrackers) {
             if (tracker.trackerId == null || tracker.trackerId.trim().isEmpty()) {
                 continue;
             }
 
-            long updateAgeMs = tracker.receivedAt == null
-                ? 0L
-                : Math.max(0L, nowEpochMs - tracker.receivedAt.toEpochMilli());
+            long updateAgeMs = tracker.updateAge(elapsedMs);
             statuses.add(new TrackerStatus(
                 tracker.trackerId.trim(),
                 tracker,
                 null,
+                false,
                 updateAgeMs > staleAfterMs,
                 updateAgeMs
             ));

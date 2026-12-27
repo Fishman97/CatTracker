@@ -122,3 +122,11 @@ Terminate TLS on a reverse proxy with a valid certificate for the dynamic DNS ho
 Use independent random tokens. These routes need no IP allowlist. Keep the dashboard, interactive docs and other endpoints private. Avoid logging token headers and redirecting authenticated requests. Verify that missing and wrong-role tokens return 401 and an authenticated reader can load both endpoints from another network.
 
 When moving an existing installation, use SQLite's backup API to take a consistent snapshot, transfer it securely and compare integrity and row counts before switching clients. Keep the original until the new server and clients are verified.
+
+## Presence protocol
+
+Upgrade the backend first. Startup creates a separate latest-presence table. The existing authenticated POST to `/api/locations` accepts a normal location with `gpsFix: true` and `locationAgeMs < 3000`, or a heartbeat containing only `trackerId`, `color` and `gpsFix: false`. Both return 201. Each new report supersedes the last one in server receipt order. An unmarked legacy position clears presence capability for that device. The tracker clock never sets receipt time.
+
+New readers request `GET /api/trackers?includePresence=true` with the reader token. Keep proxy query strings intact. Each row has `serverTime`. Updated trackers include `gpsFix`, `lastSeenAt` and `firstSeenAt`. Position fields (including ID and receipt time) are absent until the first fix and retained unchanged on subsequent heartbeats. The default list, latest location and histories remain position-only. Older servers ignore the query parameter.
+
+Run isolated API tests from this directory with the dependencies in requirements.txt plus httpx installed, using `python -m unittest test_presence`.

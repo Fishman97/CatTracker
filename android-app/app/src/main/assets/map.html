@@ -373,9 +373,16 @@
       return true;
     };
 
+    let pollingTrackers = false;
+
     async function refreshTrackers() {
+      if (pollingTrackers) return;
+      pollingTrackers = true;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       try {
-        const response = await fetch(`${serverBaseUrl}/api/trackers`, {
+        const response = await fetch(`${serverBaseUrl}/api/trackers?includePresence=true`, {
+          signal: controller.signal,
           cache: 'no-store',
           redirect: 'error',
           headers: {
@@ -384,7 +391,9 @@
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const receivedTrackers = await response.json();
+        const receivedTrackers = (await response.json()).filter((tracker) =>
+          Number.isFinite(tracker.latitude) && Number.isFinite(tracker.longitude) && tracker.receivedAt
+        );
         const trackers = receivedTrackers.filter((tracker) =>
           CatTrackerConfig.isTrackerVisible(tracker.trackerId, tracker.id)
         );
@@ -422,6 +431,9 @@
         message.className = 'message error';
         message.textContent = `Map unavailable: server ${serverBaseUrl} cannot be reached.`;
         message.hidden = false;
+      } finally {
+        clearTimeout(timeout);
+        pollingTrackers = false;
       }
     }
 

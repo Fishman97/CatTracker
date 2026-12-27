@@ -82,3 +82,11 @@ This workspace also provides a lightweight local build script:
 ```
 
 Gradle writes `app/build/outputs/apk/debug/app-debug.apk`. The lightweight script writes `app/build/outputs/apk/debug/CatTracker-debug.apk`.
+
+## Tracker status
+
+Green means a recent valid fix. Yellow needs an explicit recent no-fix report. Red means no report for over 15 seconds from a presence-capable tracker. This measures communication with the server, not Wi-Fi association. A stale legacy location or an unreachable server gives unknown status. The map retains real positions only. Cards date the last position and withhold distance without a current fix.
+
+The independent missing-position alarm uses the configured delay since the last fix (or first contact before any fix), even when heartbeats continue. The exclamation mark also indicates distance alarms. Hiding a tracker lasts until a new position, including when hidden before its first fix.
+
+When GPS is lost, an existing distance warning remains attached to the last confirmed out-of-range record. The app identifies that warning as historical and shows no current distance. A new fix, a qualifying in-range measurement or a raised limit covering the recorded distance clears it. Both clients conservatively count the request round trip toward freshness.

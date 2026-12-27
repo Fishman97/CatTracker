@@ -55,6 +55,19 @@ static_assert(std::string_view(SERVER_URL).substr(0, 7) == "http://", "Define CA
 
 HardwareSerial gpsSerial(1);
 TinyGPSPlus gps;
+bool latestSentenceHasFix = false;
+
+// TinyGPS++ commits time on every checksummed RMC/GGA, but retains the
+// previous location on loss. Consume both update flags per sentence.
+void readGpsByte(char input) {
+  if (gps.encode(input) && gps.time.isUpdated()) {
+    latestSentenceHasFix = gps.location.isUpdated();
+    gps.time.value();
+    if (latestSentenceHasFix) {
+      gps.location.rawLat();
+    }
+  }
+}
 
 unsigned long lastPositionPrint = 0;
 unsigned long lastPositionUpload = 0;
@@ -123,7 +136,7 @@ String gpsTimestampJsonValue() {
   return value;
 }
 
-String buildPositionJson() {
+String buildReportJson(bool hasFix, unsigned long fixAgeMs) {
   String payload;
   payload.reserve(416);
 
@@ -131,7 +144,11 @@ String buildPositionJson() {
   payload += TRACKER_ID;
   payload += F("\",\"color\":\"");
   payload += TRACKER_COLOR;
-  payload += F("\",\"timestamp\":");
+  if (!hasFix) {
+    payload += F("\",\"gpsFix\":false}");
+    return payload;
+  }
+  payload += F("\",\"gpsFix\":true,\"timestamp\":");
   payload += gpsTimestampJsonValue();
 
   payload += F(",\"latitude\":");
@@ -175,7 +192,7 @@ String buildPositionJson() {
   }
 
   payload += F(",\"locationAgeMs\":");
-  payload += String(gps.location.age());
+  payload += String(fixAgeMs);
 
   const bool wifiConnected = WiFi.status() == WL_CONNECTED;
   payload += F(",\"wifiConnected\":");
@@ -192,7 +209,7 @@ String buildPositionJson() {
   return payload;
 }
 
-void uploadPosition(const String& payload) {
+void uploadReport(const String& payload) {
   if (WiFi.status() != WL_CONNECTED) {
     return;
   }
@@ -217,7 +234,7 @@ void uploadPosition(const String& payload) {
   const int responseCode = http.POST(payload);
 
   if (responseCode >= 200 && responseCode < 300) {
-    Serial.print("[Server] Position saved. HTTP ");
+    Serial.print("[Server] Report saved. HTTP ");
     Serial.println(responseCode);
   } else {
     Serial.print("[Server] Upload failed. HTTP ");
@@ -253,7 +270,7 @@ void setup() {
   Serial.println("Test GPS Air530Z");
   Serial.print("Tracker: ");
   Serial.println(TRACKER_ID);
-  Serial.println("The firmware prints a JSON position every 2 seconds.");
+  Serial.println("The firmware prints a valid position every 2 seconds.");
   Serial.print("Uploading to the server every 5 seconds: ");
   Serial.println(SERVER_URL);
   Serial.println("Waiting for GPS data and a valid fix...");
@@ -261,31 +278,27 @@ void setup() {
 
 void loop() {
   while (gpsSerial.available()) {
-    gps.encode(gpsSerial.read());
+    readGpsByte(gpsSerial.read());
   }
 
   handleWifi();
 
   const unsigned long now = millis();
 
-  if (gps.location.isValid() && gps.location.age() < 3000) {
-    const bool shouldPrint =
-      now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
-    const bool shouldUpload =
-      now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
-
-    if (shouldPrint || shouldUpload) {
-      const String payload = buildPositionJson();
-
-      if (shouldPrint) {
-        lastPositionPrint = now;
-        Serial.println(payload);
-      }
-
-      if (shouldUpload) {
-        lastPositionUpload = now;
-        uploadPosition(payload);
-      }
+  // Classify and serialize the same sample even at the 3-second boundary.
+  const unsigned long fixAgeMs = gps.location.age();
+  const bool hasFix = latestSentenceHasFix && gps.location.isValid() && fixAgeMs < 3000;
+  const bool shouldPrint = hasFix && now - lastPositionPrint >= POSITION_PRINT_INTERVAL_MS;
+  const bool shouldUpload = WiFi.status() == WL_CONNECTED && now - lastPositionUpload >= POSITION_UPLOAD_INTERVAL_MS;
+  if (shouldPrint || shouldUpload) {
+    const String payload = buildReportJson(hasFix, fixAgeMs);
+    if (shouldPrint) {
+      lastPositionPrint = now;
+      Serial.println(payload);
+    }
+    if (shouldUpload) {
+      lastPositionUpload = now;
+      uploadReport(payload);
     }
   }
 
@@ -294,7 +307,7 @@ void loop() {
 
     if (gps.charsProcessed() < 10) {
       Serial.println("[ERROR] No GPS data received: check TX, RX, 3V3, and GND.");
-    } else if (!gps.location.isValid() || gps.location.age() >= 3000) {
+    } else if (!hasFix) {
       Serial.print("[GPS] Data received, but there is no valid fix. Visible/used satellites: ");
       if (gps.satellites.isValid()) {
         Serial.println(gps.satellites.value());

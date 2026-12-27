@@ -80,6 +80,25 @@ public final class AppPreferences {
             .apply();
     }
 
+    // Remember only alarms established by an accurate phone reading and a live fix.
+    // A heartbeat must neither create a new alarm nor cancel an existing one.
+    static boolean distanceAlarm(Context context, String trackerKey, long recordId, Float preciseDistance) {
+        SharedPreferences store = preferences(context);
+        String idKey = "distance_alarm_id_" + trackerKey;
+        String distanceKey = "distance_alarm_meters_" + trackerKey;
+        float limit = getMaxDistanceMeters(context);
+        if (preciseDistance != null && preciseDistance > limit) {
+            store.edit().putLong(idKey, recordId).putFloat(distanceKey, preciseDistance).apply();
+            return true;
+        }
+        if (!store.contains(idKey)) return false;
+        if (preciseDistance == null && store.getLong(idKey, -1) == recordId && store.getFloat(distanceKey, 0) > limit) {
+            return true;
+        }
+        store.edit().remove(idKey).remove(distanceKey).apply();
+        return false;
+    }
+
     public static void dismissTrackerUntilNewRecord(
         Context context,
         String trackerId,
@@ -109,7 +128,7 @@ public final class AppPreferences {
         if (!preferences.contains(preferenceKey)) {
             return true;
         }
-        if (preferences.getLong(preferenceKey, Long.MIN_VALUE) == currentRecordId) {
+        if (currentRecordId == 0L || preferences.getLong(preferenceKey, Long.MIN_VALUE) == currentRecordId) {
             return false;
         }
 

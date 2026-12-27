@@ -402,8 +402,20 @@ h2 {
   content: "";
 }
 
-.tracker-card.stale .freshness {
-  color: #a15b3c;
+.tracker-card [hidden] {
+  display: none;
+}
+
+.tracker-card.offline .freshness {
+  color: #b63d32;
+}
+
+.tracker-card.waiting .freshness {
+  color: #896500;
+}
+
+.tracker-card.unknown .freshness {
+  color: #65716c;
 }
 
 .tracker-position-row {

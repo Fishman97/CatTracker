@@ -67,26 +67,40 @@ function formatValue(value, suffix = "", decimals = 0) {
   return `${Number(value).toFixed(decimals)}${suffix}`;
 }
 
-function relativeTime(timestamp) {
-  if (!timestamp) {
-    return { label: "unknown time", stale: true };
-  }
+function snapshotTime(tracker, transitMs) {
+  const snapshot = Date.parse(tracker.serverTime);
+  return Number.isFinite(snapshot) ? snapshot + transitMs : Date.now();
+}
 
-  const elapsedMs = Date.now() - new Date(timestamp).getTime();
-  if (!Number.isFinite(elapsedMs)) {
-    return { label: "unknown time", stale: true };
+function trackerState(tracker, now) {
+  const recent = (timestamp, offset = 0) => {
+    const age = now - Date.parse(timestamp);
+    return age >= 0 && age + offset <= STALE_AFTER_MS;
+  };
+  const hasPresence = typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt;
+  if (hasPresence) {
+    if (!recent(tracker.lastSeenAt)) return ["offline", "Offline"];
+    if (!tracker.gpsFix) return ["waiting", "Connected · Waiting for GPS"];
   }
+  if (tracker.locationAgeMs >= 0 && tracker.locationAgeMs < 3000 && recent(tracker.receivedAt, hasPresence ? 0 : tracker.locationAgeMs)) {
+    return ["active", "GPS active"];
+  }
+  return ["unknown", "Unknown · No recent update"];
+}
 
-  const seconds = Math.max(0, Math.floor(elapsedMs / 1000));
-  if (seconds < 4) {
-    return { label: "now", stale: false };
-  }
-  if (seconds < 60) {
-    return { label: `${seconds} s ago`, stale: elapsedMs > STALE_AFTER_MS };
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  return { label: `${minutes} min ago`, stale: true };
+function scheduleExpiry(card, tracker, now, state) {
+  if (state !== "waiting" && state !== "active") return;
+  const marked = typeof tracker.gpsFix === "boolean" && tracker.lastSeenAt;
+  const reference = marked ? Date.parse(tracker.lastSeenAt) : Date.parse(tracker.receivedAt) - tracker.locationAgeMs;
+  const deadline = reference + STALE_AFTER_MS + 1;
+  setTimeout(() => {
+    if (!card.isConnected || !card.classList.contains(state)) return;
+    const [expired, label] = trackerState(tracker, deadline);
+    card.className = `tracker-card ${expired}`;
+    card.querySelector(".freshness").textContent = label;
+    card.querySelector(".speed").hidden = true;
+    card.querySelector(".metrics").hidden = true;
+  }, Math.max(0, deadline - now));
 }
 
 function formatArrivalTime(timestamp) {
@@ -196,15 +210,19 @@ function fitAllTrackers() {
   }
 }
 
-function createTrackerCard(tracker) {
+function createTrackerCard(tracker, transitMs) {
   const color = trackerColor(tracker.color);
-  const freshness = relativeTime(tracker.receivedAt);
+  const now = snapshotTime(tracker, transitMs);
+  const [state, label] = trackerState(tracker, now);
   const arrivalTime = formatArrivalTime(tracker.receivedAt);
   const card = document.createElement("article");
-  card.className = `tracker-card${freshness.stale ? " stale" : ""}`;
+  card.className = `tracker-card ${state}`;
   card.tabIndex = 0;
   card.style.setProperty("--tracker-color", color);
 
+  const lastPosition = tracker.receivedAt
+    ? `Last GPS: ${escapeHtml(arrivalTime)}<br>${tracker.latitude.toFixed(6)}, ${tracker.longitude.toFixed(6)}`
+    : "No GPS position yet";
   const satellites = formatValue(tracker.satellites);
   const hdop = formatValue(tracker.hdop, "", 1);
   const wifi = formatValue(tracker.wifiRssi, " dBm");
@@ -214,20 +232,19 @@ function createTrackerCard(tracker) {
     <div class="tracker-title-row">
       <h3 class="tracker-name">${escapeHtml(tracker.trackerId)}</h3>
       <span class="freshness">
-        ${escapeHtml(arrivalTime)} · ${escapeHtml(freshness.label)}
+        ${label}
       </span>
     </div>
     <div class="tracker-position-row">
       <p class="coordinates">
-        ${tracker.latitude.toFixed(6)}<br>
-        ${tracker.longitude.toFixed(6)}
+        ${lastPosition}
       </p>
-      <div class="speed">
+      <div class="speed" ${state === "active" ? "" : "hidden"}>
         <strong>${speed}</strong>
         <span>km/h</span>
       </div>
     </div>
-    <div class="metrics">
+    <div class="metrics" ${state === "active" ? "" : "hidden"}>
       <div class="metric">
         <strong>${satellites}</strong>
         <span>satellites</span>
@@ -243,6 +260,7 @@ function createTrackerCard(tracker) {
     </div>
   `;
 
+  scheduleExpiry(card, tracker, now, state);
   const focusTracker = () => {
     const item = mapItems.get(tracker.trackerId);
     if (item) {
@@ -262,24 +280,25 @@ function createTrackerCard(tracker) {
   return card;
 }
 
-function renderTrackers(trackers) {
+function renderTrackers(trackers, transitMs) {
   trackerList.replaceChildren();
   emptyState.hidden = trackers.length > 0;
 
   trackers.forEach((tracker) => {
     const color = trackerColor(tracker.color);
-    updateMapItem(tracker, color);
-    trackerList.append(createTrackerCard(tracker));
+    if (tracker.receivedAt) updateMapItem(tracker, color);
+    trackerList.append(createTrackerCard(tracker, transitMs));
   });
 
-  removeMissingMapItems(trackers);
+  const positioned = trackers.filter((tracker) => tracker.receivedAt);
+  removeMissingMapItems(positioned);
 
-  const nextSignature = trackers
+  const nextSignature = positioned
     .map((tracker) => tracker.trackerId)
     .sort()
     .join("|");
 
-  if (trackers.length > 0 && (!hasFittedInitialData || nextSignature !== trackerSignature)) {
+  if (positioned.length > 0 && (!hasFittedInitialData || nextSignature !== trackerSignature)) {
     fitAllTrackers();
     hasFittedInitialData = true;
   }
@@ -292,15 +311,23 @@ function setConnectionState(state, label) {
   serverStateLabel.textContent = label;
 }
 
+let polling = false;
+
 async function refreshTrackers() {
+  if (polling) return;
   const token = readerToken();
   if (!token) {
     showAuthentication();
     return;
   }
 
+  polling = true;
+  const started = performance.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch("/api/trackers", {
+    const response = await fetch("/api/trackers?includePresence=true", {
+      signal: controller.signal,
       cache: "no-store",
       headers: { "X-Reader-Token": token },
     });
@@ -315,7 +342,7 @@ async function refreshTrackers() {
 
     const trackers = await response.json();
     hideAuthentication();
-    renderTrackers(trackers);
+    renderTrackers(trackers, performance.now() - started);
     errorMessage.hidden = true;
     setConnectionState("online", "Server connected");
     lastRefresh.textContent = new Intl.DateTimeFormat("en-GB", {
@@ -325,8 +352,17 @@ async function refreshTrackers() {
     }).format(new Date());
   } catch (error) {
     setConnectionState("offline", "Server unreachable");
+    for (const card of trackerList.children) {
+      card.className = "tracker-card unknown";
+      card.querySelector(".freshness").textContent = "Unknown · Server unreachable";
+      card.querySelector(".speed").hidden = true;
+      card.querySelector(".metrics").hidden = true;
+    }
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
+  } finally {
+    polling = false;
+    clearTimeout(timeout);
   }
 }
 

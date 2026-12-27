@@ -35,3 +35,7 @@ Keep the existing Wi-Fi settings if the tracker stays on its current network. Us
 ```
 
 The sketch refuses to compile for HTTPS without a root CA or for HTTP with a root CA. The secure client checks the chain and hostname. The sketch requests network time on connection, but certificate date checks depend on the ESP32 core configuration. Reflash each board when its settings or trusted root change. Expect HTTP 201 in the Serial Monitor after a fresh GPS fix.
+
+## Reporting without a fix
+
+After updating the backend, rebuild and flash each device-specific sketch to enable presence. While Wi-Fi is connected the firmware attempts a report every five seconds, even at startup without NMEA. It sends a position only with a valid fix younger than three seconds. Otherwise it sends an authenticated heartbeat with no coordinates. An older server rejects these heartbeats but continues to accept positions.
